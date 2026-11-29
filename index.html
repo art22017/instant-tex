@@ -1,11 +1,12 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ws://127.0.0.1:*; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost ws://127.0.0.1:*; object-src 'none'; base-uri 'none'">
 <title>Instant TeX</title></head><body>
 <header class="toolbar">
   <button id="new" data-icon="new" title="Новый документ · Ctrl+N" aria-label="Новый документ"></button>
   <button id="open" data-icon="open" title="Открыть · Ctrl+O" aria-label="Открыть"></button>
   <button id="save" data-icon="save" title="Сохранить · Ctrl+S" aria-label="Сохранить"></button>
+  <button id="save-as" data-icon="saveAs" title="????????? ??? ? Ctrl+Shift+S" aria-label="????????? ???"></button>
   <span class="tool-separator"></span>
   <div class="export-menu"><button id="export-toggle" data-icon="export" title="Экспорт" aria-label="Экспорт" aria-expanded="false"></button><div id="export-options" hidden>
     <button id="pdf"><span data-icon="pdf"></span>PDF</button><button id="png"><span data-icon="image"></span>PNG · 2×</button><button id="copy-image"><span data-icon="copy"></span>Копировать картинку</button>
@@ -23,6 +24,7 @@
       <button id="work-settings-toggle" type="button">Work…</button>
     </div>
   </div>
+  <div id="document-tabs" role="tablist" aria-label="Открытые файлы"></div><button id="tab-new" title="Новая вкладка · Ctrl+T" aria-label="Новая вкладка">+</button>
   <span id="cursor"></span>
   <button id="autocomplete-toggle" type="button" hidden aria-label="Настройки Autocomplete" title="Локальное автодополнение">Autocomplete</button>
   <button id="theme-toggle" data-icon="moon" title="Тёмная тема" aria-label="Переключить тему"></button>
@@ -51,21 +53,22 @@
 <dialog id="autocomplete-dialog" aria-labelledby="autocomplete-heading">
   <div class="dialog-heading"><h2 id="autocomplete-heading">Autocomplete</h2><button id="autocomplete-close" data-icon="close" aria-label="Закрыть Autocomplete"></button></div>
   <p>Локальные подсказки от Qwen2.5-Coder 1.5B Base. Текст остаётся на компьютере.</p>
-  <label for="autocomplete-device">Где запускать<select id="autocomplete-device"><option value="gpu">Intel Arc GPU</option><option value="cpu">Intel CPU</option><option value="npu">Intel NPU</option></select></label>
+  <label for="autocomplete-device">Где запускать<select id="autocomplete-device"><option value="gpu">GPU (Intel Arc)</option><option value="cpu">CPU</option></select></label>
   <small>Чтобы сменить устройство, сначала останови модель.</small>
   <label for="autocomplete-length">Максимальная длина подсказки<input id="autocomplete-length" type="number" min="8" max="128" step="1" value="32"></label>
   <small>От 8 до 128 токенов. Токен — часть слова или символ; 32 обычно хватает для короткого продолжения.</small>
   <label class="autocomplete-checkbox"><input id="autocomplete-middle" type="checkbox">Подсказки внутри строки</label>
   <small>Серое продолжение плавно раздвигает текст справа от курсора. Tab вставляет подсказку, Esc убирает её.</small>
   <div class="autocomplete-actions"><button id="autocomplete-start" type="button">Включить</button><button id="autocomplete-stop" type="button" disabled>Остановить</button></div>
-  <div id="autocomplete-state" role="status">Модель выключена</div><div id="autocomplete-load-time"></div><div id="autocomplete-detail"></div>
+  <div id="autocomplete-state" role="status">Модель выключена</div><div id="autocomplete-adapter" role="status"></div><div id="autocomplete-load-time"></div><div id="autocomplete-detail"></div>
   <p><kbd>Tab</kbd> — принять серую подсказку · <kbd>Esc</kbd> — скрыть · <kbd>Alt + \</kbd> — запросить.</p>
-  <small>Модель и программы для её запуска устанавливаются отдельно и не входят в установщик.</small>
+  <small>Файл модели и токенизатор устанавливаются отдельно. Вычисления выполняются внутри приложения.</small>
   <div id="autocomplete-path"></div><button id="autocomplete-folder" type="button">Открыть папку модели</button>
 </dialog>
 <div id="file-sync" hidden><span id="file-sync-message"></span><button id="file-sync-review" type="button">Сравнить</button></div>
 <dialog id="file-conflicts"><div class="dialog-heading"><h2>Изменения файла</h2><button id="file-conflicts-close" data-icon="close" aria-label="Закрыть сравнение"></button></div><p>Независимые правки объединятся автоматически. Выбери вариант только для пересекающихся изменений. Файл на диске изменится после сохранения.</p><div id="file-conflict-items"></div><button id="file-conflicts-apply" type="button">Применить выбор</button></dialog>
 <dialog id="work-settings-dialog"><div class="dialog-heading"><h2 id="work-enabled-state">Work отключён</h2><button id="work-settings-close" data-icon="close" aria-label="Закрыть настройки"></button></div><button id="work-disable" type="button" hidden>Отключить Work</button><form id="work-enable-form"><p>Чтобы включить Work, введи вручную:</p><p class="work-enable-phrase">я понимаю что я бездарь и ничему не научусь</p><input id="work-phrase" type="text" autocomplete="off" spellcheck="false" aria-label="Фраза для включения Work" required><button type="submit">Включить Work</button></form></dialog>
+<dialog id="template-dialog" aria-labelledby="template-heading"><div class="dialog-heading"><h2 id="template-heading">Новый файл</h2><button id="template-close" aria-label="Закрыть">×</button></div><p>Выбери шаблон для новой вкладки</p><div class="template-list"><button data-template="basic"><strong>Базовая задача</strong><span>Условие, решение и ответ · LaTeX</span></button><button data-template="empty"><strong>Пустой файл</strong><span>Чистый лист для твоих идей</span></button></div></dialog>
 <dialog id="help-dialog"><div class="dialog-heading"><h2>Коротко о редакторе</h2><button id="close-help" data-icon="close" aria-label="Закрыть"></button></div>
 <p>Русский текст — как есть. Формулы: <code>\(…\)</code>, <code>\[…\]</code>, <code>$…$</code>, <code>$$…$$</code>. Есть <code>gather</code>, <code>align</code>, матрицы и системы.</p>
 <p><kbd>Ctrl+Space</kbd> — команды. <kbd>Tab</kbd> — принять / следующая скобка. <kbd>Enter</kbd> внутри многострочной формулы добавляет <code>\\</code>; <kbd>Shift+Enter</kbd> — только перенос.</p>

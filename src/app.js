@@ -1,9 +1,10 @@
+import './bridge.js';
 import './style.css';
 import './document.css';
 import {ResourceStore,initResources} from './resources.js';
 import '@fontsource-variable/jetbrains-mono';
 import './interface.css';
-import {EditorState,Compartment} from '@codemirror/state';
+import {EditorState,EditorSelection,Compartment} from '@codemirror/state';
 import {EditorView,keymap,lineNumbers,highlightActiveLine,highlightActiveLineGutter,drawSelection} from '@codemirror/view';
 import {defaultKeymap,history,historyKeymap,indentWithTab} from '@codemirror/commands';
 import {StreamLanguage,syntaxHighlighting,HighlightStyle} from '@codemirror/language';
@@ -21,8 +22,12 @@ import {bracketCompletion} from './brackets.js';
 
 const $=id=>document.getElementById(id),api=window.instant,resources=new ResourceStore(),renderer=new DraftRenderer({resolveImage:name=>resources.image(name),getBibliography:name=>resources.bibliography(name)});
 mountIcons();
+let workspace=null;try{workspace=await api?.loadWorkspace();}catch{}
+let persistTimer=0,restoringWorkspace=true;
+function persistWorkspace(){clearTimeout(persistTimer);if(restoringWorkspace||!activeTab)return;captureTab();const snapshot={version:1,active:activeTab.id,recent:recentTabs,tabs:tabs.map(t=>({id:t.id,name:t.name,dirty:t.dirty,assets:t.assets,text:t.state.doc.toString(),selection:t.state.selection.toJSON(),scroll:t.scroll,sync:t.sync}))};api?.saveWorkspace(snapshot).catch(()=>toast('?? ??????? ????????? ??????? ??? ??????????????'));}
+function scheduleWorkspace(){if(!restoringWorkspace){clearTimeout(persistTimer);persistTimer=setTimeout(persistWorkspace,250);}}
 let devDraft=null;
-if(import.meta.hot)try{devDraft=JSON.parse(sessionStorage.getItem('instant-dev-draft'));if(devDraft?.assets)resources.load(devDraft.assets);}catch{}
+if(!workspace?.tabs?.length&&import.meta.hot)try{devDraft=JSON.parse(sessionStorage.getItem('instant-dev-draft'));if(devDraft?.assets)resources.load(devDraft.assets);}catch{}
 let saved=[];try{saved=await api?.loadDictionary()||[];}catch{}
 let appearance={editorSize:14,editorWeight:670,previewSize:19,previewZoom:100,theme:'light'};
 try{appearance={...appearance,...await api?.loadAppearance()};}catch{}
@@ -30,6 +35,8 @@ const dictionary=new CommandDictionary(saved,entries=>api?.saveDictionary(entrie
 const autocomplete=localAutocomplete({api,toast});
 let frame=0,result,zoom=appearance.previewZoom,dirty=false,sourceName=devDraft?.name||'Мой черновик',exporting=false;
 let selected=null,fileSync=null;
+const tabs=[];let recentTabs=[];let activeTab=null,switchingTab=false;
+
 const editorTheme=new Compartment();
 function themeExtension(){
   const dark=appearance.theme==='dark';
@@ -39,20 +46,21 @@ const tex=StreamLanguage.define({token(stream){
   if(stream.match(/^%.*$/))return 'comment';if(stream.match(/^\\(?:[a-zA-Z]+\*?|.)/))return 'keyword';
   if(stream.match(/^[{}\[\]$&^_]/))return 'bracket';if(stream.match(/^\d+(?:\.\d+)?/))return 'number';stream.next();return null;
 }});
-const editor=new EditorView({state:EditorState.create({doc:devDraft?.text??documentTemplate,selection:{anchor:devDraft?.head??startPosition},extensions:[
+const editorExtensions=[
   lineNumbers(),highlightActiveLine(),highlightActiveLineGutter(),drawSelection(),history(),EditorView.lineWrapping,tex,
   autocomplete.extension,
   bracketCompletion,
   autocompletion({override:[completionSource(dictionary)],activateOnTyping:true,maxRenderedOptions:100,interactionDelay:0,icons:false}),completionKeys,
-  keymap.of([{key:'Mod-s',run:()=>{save();return true;}},{key:'Mod-o',run:()=>{open();return true;}},{key:'Mod-n',run:()=>{newDraft();return true;}},{key:'Mod-Shift-f',run:()=>{toggleFocus();return true;}},...defaultKeymap,...historyKeymap,indentWithTab]),
+  keymap.of([{key:'Mod-Shift-s',run:()=>{save(true);return true;}},{key:'Mod-s',run:()=>{save();return true;}},{key:'Mod-o',run:()=>{open();return true;}},{key:'Mod-n',run:()=>{newDraft();return true;}},{key:'Mod-t',run:()=>{newDraft();return true;}},{key:'Mod-Shift-f',run:()=>{toggleFocus();return true;}},...defaultKeymap,...historyKeymap,indentWithTab]),
   editorTheme.of(themeExtension()),
   EditorView.updateListener.of(update=>{
-    if(update.docChanged){setDirty(true);scheduleRender();fileSync?.changed();}
+    if(update.docChanged){setDirty(true);scheduleWorkspace();scheduleRender();fileSync?.changed();}
     if(update.selectionSet||update.docChanged){updateCursor();queueMicrotask(editorSelection);}
   })
-]}),parent:$('editor')});
+];
+const editor=new EditorView({state:EditorState.create({doc:devDraft?.text??documentTemplate,selection:{anchor:devDraft?.head??startPosition},extensions:editorExtensions}),parent:$('editor')});
 function updateCursor(){const p=editor.state.selection.main.head,l=editor.state.doc.lineAt(p);$('cursor').textContent=`${l.number}:${p-l.from+1}`;}
-function setDirty(value){dirty=value;api?.setDirty(value);document.title=`${dirty?'• ':''}Instant TeX — ${sourceName}`;}
+function setDirty(value){dirty=value;api?.setDirty(value||tabs.some(t=>t!==activeTab&&t.dirty));if(activeTab&&!switchingTab){activeTab.dirty=value;activeTab.name=sourceName;drawTabs();scheduleWorkspace();}document.title=`${dirty?'• ':''}Instant TeX — ${sourceName}`;}
 function scheduleRender(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;render();});}
 function render(){
   const start=performance.now();result=renderer.render(editor.state.doc.toString());const parent=$('rendered');
@@ -76,21 +84,30 @@ function render(){
 }
 setInterval(()=>dictionary.observe(editor.state.doc.toString(),!result?.issues.length),1000);
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').hidden=true,5000);}
-async function save(){
+async function save(saveAs=false){
   if(fileSync.blocked){toast('Сначала сравни внешние изменения');return;}
   if(workReview.pending){toast('Прими или отклони правку');return;}
   if(!api){toast('Сохранение доступно в десктоп-приложении');return;}
   const snapshot={text:editor.state.doc.toString(),assets:{...resources.assets}};
-  try{const response=await api.saveText({...snapshot,fileRevision:fileSync.revision});if(response){sourceName=typeof response==='string'?response:response.name;fileSync.bind(snapshot,response.watch);setDirty(editor.state.doc.toString()!==snapshot.text);toast('Текст сохранён');}}catch(e){toast('Не удалось сохранить: '+e.message);}
+  try{const response=await api.saveText({...snapshot,fileRevision:fileSync.revision,saveAs});if(response){sourceName=typeof response==='string'?response:response.name;fileSync.bind(snapshot,response.watch);setDirty(editor.state.doc.toString()!==snapshot.text);toast('Текст сохранён');}}catch(e){toast('Не удалось сохранить: '+e.message);}
 }
 async function canReplace(){if(workReview.pending){toast('Прими или отклони правку');return false;}return !dirty||(api?api.confirmReplace():confirm('Заменить несохранённый текст?'));}
 function replaceDoc(text,name,anchor=0,assets={}){resources.load(assets);renderer.invalidateAssets();
   renderer.previous=[];editor.dispatch({changes:{from:0,to:editor.state.doc.length,insert:text},selection:{anchor},scrollIntoView:true});sourceName=name;setDirty(false);editor.focus();$('selection-ai').hidden=true;
 }
-async function newDraft(){if(await canReplace()){await fileSync.detach();replaceDoc(documentTemplate,'Мой черновик',startPosition);}}
+function newDraft(){if(workReview.pending||fileSync.blocked){toast('Сначала заверши проверку правок');return;}if(!$('template-dialog').open)$('template-dialog').showModal();}
+function captureTab(){if(!activeTab)return;Object.assign(activeTab,{state:editor.state,assets:{...resources.assets},name:sourceName,dirty,sync:fileSync.capture(),scroll:editor.scrollDOM.scrollTop});}
+function drawTabs(){const bar=$('document-tabs');bar.replaceChildren(...tabs.map(tab=>{const item=document.createElement('div');item.className='document-tab'+(tab===activeTab?' active':'');item.setAttribute('role','tab');item.setAttribute('aria-selected',String(tab===activeTab));const button=document.createElement('button');button.className='tab-label';button.textContent=(tab.dirty?'• ':'')+tab.name;button.title=tab.name;button.onclick=()=>switchTab(tab);const close=document.createElement('button');close.className='tab-close';close.textContent='×';close.setAttribute('aria-label','Закрыть '+tab.name);close.onclick=()=>closeTab(tab);item.append(button,close);return item;}));}
+async function switchTab(tab){if(tab===activeTab||switchingTab)return;if(workReview.pending||fileSync.blocked){toast('Сначала заверши проверку правок');return;}captureTab();switchingTab=true;try{await api?.switchFileTab(activeTab?.id,tab.id);activeTab=tab;recentTabs=[tab.id,...recentTabs.filter(id=>id!==tab.id)];resources.load(tab.assets);renderer.invalidateAssets();renderer.previous=[];editor.setState(tab.state);sourceName=tab.name;fileSync.restore(tab.sync);dirty=tab.dirty;editor.scrollDOM.scrollTop=tab.scroll||0;setDirty(dirty);scheduleRender();updateCursor();drawTabs();editor.focus();scheduleWorkspace();}catch(e){toast(e.message);}finally{switchingTab=false;}}
+async function addTab(text,name,anchor=0){captureTab();const tab={id:crypto.randomUUID(),name,dirty:false,assets:{},state:EditorState.create({doc:text,selection:{anchor},extensions:editorExtensions})};tabs.push(tab);await switchTab(tab);drawTabs();scheduleWorkspace();}
+async function closeTab(tab){if(workReview.pending||fileSync.blocked){toast('Сначала заверши проверку правок');return;}if(tab.dirty&&!confirm('Закрыть «'+tab.name+'» без сохранения?'))return;if(tab===activeTab){if(tabs.length===1){await addTab('','Без названия');}else await switchTab(tabs[tabs.indexOf(tab)===0?1:tabs.indexOf(tab)-1]);}tabs.splice(tabs.indexOf(tab),1);drawTabs();setDirty(dirty);scheduleWorkspace();}
+$('tab-new').onclick=newDraft;$('template-close').onclick=()=>$('template-dialog').close();
+for(const button of document.querySelectorAll('[data-template]'))button.onclick=async()=>{$('template-dialog').close();await addTab(button.dataset.template==='basic'?documentTemplate:'',button.dataset.template==='basic'?'Базовая задача':'Без названия',button.dataset.template==='basic'?startPosition:0);};
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['n','t'].includes(e.key.toLowerCase())){e.preventDefault();newDraft();}},true);
+
 async function open(){
-  if(!api){toast('Открытие доступно в десктоп-приложении');return;}if(!await canReplace())return;
-  try{const file=await api.openText();if(file){replaceDoc(file.text,file.name,0,file.assets);fileSync.bind({text:file.text,assets:file.assets||{}},file.watch);}}catch(e){toast('Не удалось открыть: '+e.message);}
+  if(!api){toast('Открытие доступно в десктоп-приложении');return;}if(workReview.pending||fileSync.blocked){toast('Сначала заверши проверку правок');return;}
+  try{const prior=activeTab;captureTab();const temp=crypto.randomUUID();await api.switchFileTab(prior.id,temp);const file=await api.openText();await api.switchFileTab(temp,prior.id);if(file){await addTab(file.text,file.name);await api.switchFileTab(activeTab.id,temp);replaceDoc(file.text,file.name,0,file.assets);fileSync.bind({text:file.text,assets:file.assets||{}},file.watch);}}catch(e){toast('Не удалось открыть: '+e.message);}
 }
 async function exportDraft(format){
   if(workReview.pending){toast('Прими или отклони правку');return;}
@@ -161,7 +178,7 @@ document.addEventListener('pointerup',()=>{
 $('selection-ai').onpointerdown=e=>e.preventDefault();
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#selection-ai'))$('selection-ai').hidden=true;});
 $('selection-ai').onclick=()=>{if(selected)aiUI.open({...selected});$('selection-ai').hidden=true;};
-$('save').onclick=save;$('open').onclick=open;$('new').onclick=newDraft;
+$('save').onclick=()=>save();$('save-as').onclick=()=>save(true);$('open').onclick=open;$('new').onclick=newDraft;
 $('example').onclick=async()=>{if(await canReplace()){await fileSync.detach();replaceDoc(example,'Пример');setDirty(true);}};
 $('help').onclick=()=>$('help-dialog').showModal();$('close-help').onclick=()=>$('help-dialog').close();
 $('export-toggle').onclick=()=>{const open=$('export-options').hidden;$('export-options').hidden=!open;$('export-toggle').setAttribute('aria-expanded',String(open));};
@@ -173,15 +190,32 @@ $('rendered').ondblclick=e=>{const b=e.target.closest('[data-from]');if(b){edito
 document.addEventListener('keydown',e=>{
   if(e.key==='F1'){e.preventDefault();$('help-dialog').showModal();}if(e.key==='Escape'){$('export-options').hidden=true;$('selection-ai').hidden=true;$('appearance-options').hidden=true;$('appearance-toggle').setAttribute('aria-expanded','false');}
   if(!(e.ctrlKey||e.metaKey)||e.target.closest('.cm-editor')||e.target.closest('#ai-panel'))return;
-  const key=e.key.toLowerCase();if(key==='s'){e.preventDefault();save();}if(key==='o'){e.preventDefault();open();}if(key==='n'){e.preventDefault();newDraft();}if(key==='f'&&e.shiftKey){e.preventDefault();toggleFocus();}
+  const key=e.key.toLowerCase();if(key==='s'){e.preventDefault();save(e.shiftKey);}if(key==='o'){e.preventDefault();open();}if(key==='n'){e.preventDefault();newDraft();}if(key==='f'&&e.shiftKey){e.preventDefault();toggleFocus();}
 });
 const divider=$('divider');divider.onpointerdown=e=>divider.setPointerCapture(e.pointerId);
 divider.onpointermove=e=>{if(divider.hasPointerCapture(e.pointerId)){const box=$('workspace').getBoundingClientRect();$('workspace').style.setProperty('--source-width',Math.max(25,Math.min(75,(e.clientX-box.left)/box.width*100))+'%');}};
 divider.onpointerup=e=>divider.releasePointerCapture(e.pointerId);
 divider.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const current=parseFloat(getComputedStyle($('workspace')).getPropertyValue('--source-width'));$('workspace').style.setProperty('--source-width',Math.max(25,Math.min(75,current+(e.key==='ArrowLeft'?-2:2)))+'%');}};
-api?.onSaveRequest(save);render();setDirty(devDraft?.dirty??false);updateCursor();editor.focus();
+api?.onSaveRequest(()=>save());render();setDirty(devDraft?.dirty??false);updateCursor();editor.focus();
 if(import.meta.hot){
   const keepDevDraft=()=>{try{sessionStorage.setItem('instant-dev-draft',JSON.stringify({text:editor.state.doc.toString(),head:editor.state.selection.main.head,name:sourceName,dirty,assets:resources.assets}));}catch{}};
   import.meta.hot.on('vite:beforeFullReload',keepDevDraft);
   window.addEventListener('beforeunload',keepDevDraft);
 }
+
+activeTab={id:crypto.randomUUID(),name:sourceName,dirty,state:editor.state,assets:{...resources.assets},sync:fileSync.capture()};tabs.push(activeTab);recentTabs=[activeTab.id];drawTabs();
+
+if(workspace?.version===1&&workspace.tabs?.length){
+ tabs.length=0;
+ for(const t of workspace.tabs){if(typeof t.text!=='string'||typeof t.id!=='string')continue;const selection=t.selection;tabs.push({...t,assets:t.assets||{},state:EditorState.create({doc:t.text,selection:selection?EditorSelection.fromJSON(selection):undefined,extensions:editorExtensions})});}
+ if(tabs.length){recentTabs=workspace.recent||tabs.map(t=>t.id);activeTab=null;await switchTab(tabs.find(t=>t.id===workspace.active)||tabs[0]);}
+}
+restoringWorkspace=false;
+persistWorkspace();
+window.addEventListener('beforeunload',persistWorkspace);
+
+if(import.meta.env.DEV){
+ (async()=>{const report={};try{await api.loadAppearance();report.native=true;await api.switchFileTab(activeTab.id,activeTab.id);persistWorkspace();await new Promise(r=>setTimeout(r,400));report.workspace=!!(await api.loadWorkspace())?.tabs?.length;}catch(e){report.native=false;report.error=e.message;}await document.fonts.ready;report.fonts={jetbrains:document.fonts.check('14px "JetBrains Mono Variable"'),cmu:document.fonts.check('19px "CMU Serif"')};fetch('/__dev-report',{method:'POST',body:JSON.stringify(report)}).catch(()=>{});})();
+}
+
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='Tab'){e.preventDefault();e.stopImmediatePropagation();const previous=recentTabs.map(id=>tabs.find(t=>t.id===id)).find(t=>t&&t!==activeTab);if(previous)switchTab(previous);}},true);

@@ -1,0 +1,40 @@
+{
+  "productName": "Instant TeX Tauri",
+  "version": "1.0.0",
+  "identifier": "local.instanttex.tauri",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://127.0.0.1:5173",
+    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npm run dev"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Instant TeX",
+        "width": 1400,
+        "height": 900,
+        "minWidth": 800,
+        "minHeight": 600
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": [
+      "../assets/icon.ico",
+      "../assets/icon.png"
+    ],
+    "targets": [
+      "nsis",
+      "deb",
+      "rpm"
+    ],
+    "shortDescription": "LaTeX editor with instant preview and local AI",
+    "category": "Productivity"
+  }
+}

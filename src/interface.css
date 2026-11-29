@@ -198,3 +198,23 @@ eq {display:inline}eqn {display:block;text-align:center;margin:8px 0;overflow-x:
 .file-conflict-versions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .file-conflict label{cursor:pointer}.file-conflict input{accent-color:#589069;margin-right:7px}
 .file-conflict pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;padding:10px;background:var(--code);border:1px solid var(--border);border-radius:8px;font:11px/1.6 'JetBrains Mono Variable',monospace;user-select:text}
+/* Open documents */
+#document-tabs{display:flex;flex:1;min-width:0;gap:3px;align-self:stretch;align-items:center;overflow-x:auto;scrollbar-width:none;margin-left:14px}
+#document-tabs::-webkit-scrollbar{display:none}
+.document-tab{display:flex;align-items:center;flex:0 1 190px;min-width:100px;max-width:220px;border:1px solid transparent;border-radius:6px;background:transparent;color:inherit;opacity:.65}
+.document-tab.active{opacity:1;background:#ffffff12;border-color:#81968645}
+.document-tab:hover{opacity:1;background:#81968615}
+.toolbar .tab-label{width:auto;min-width:0;flex:1;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding:0 10px;font-size:11px;height:30px}
+.toolbar .tab-close{width:24px;height:24px;flex-shrink:0;margin-right:3px;font-size:17px;opacity:.6}
+.toolbar #tab-new{width:28px;flex-shrink:0;font-size:22px;margin-right:12px}
+.toolbar #cursor{margin-left:0;flex-shrink:0}
+.template-list{display:grid;gap:10px;margin:18px 0 6px}
+.template-list button{width:100%;height:auto;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:19px 20px;border:1px solid #81968655;border-radius:7px;text-align:left;color:inherit}
+.template-list button:hover{background:#81968618;border-color:#819686}
+.template-list strong{font-size:14px;font-weight:550}.template-list span{font-size:11px;opacity:.65}
+#document-tabs{flex:0 1 auto}.toolbar #tab-new{margin-right:auto;margin-left:4px}
+
+.toolbar .document-tab .tab-label:hover,.toolbar .document-tab .tab-label:active{background:transparent;box-shadow:none}
+.document-tab:hover,.document-tab:focus-within{background:var(--selected,#81968625);opacity:1}
+.document-tab.active:hover{background:var(--selected,#81968635)}
+.toolbar .document-tab .tab-close:hover{background:#81968635}

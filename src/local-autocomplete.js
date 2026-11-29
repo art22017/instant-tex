@@ -98,6 +98,11 @@ export function localAutocomplete({api,toast}){
     $('autocomplete-state').classList.toggle('error',!!state.error);
     $('autocomplete-toggle').classList.toggle('active',enabled);
     $('autocomplete-toggle').title=labels[state.phase];
+    const adapter=state.adapterName;
+    const activeDevice=state.executionDevice;
+    $('autocomplete-adapter').textContent=enabled&&activeDevice==='gpu'&&adapter
+      ? `GPU: ${adapter}${state.backend?` · ${state.backend}`:''}${state.fallbackUsed?' · переход на CPU':''}`
+      : (enabled&&activeDevice==='cpu'?`CPU · ${state.backend||'Candle'}`:state.device==='gpu'?'GPU будет определён при запуске модели':'');
     $('autocomplete-path').textContent=state.root;
     $('autocomplete-load-time').textContent=enabled&&state.loadMs!=null?`Запуск занял ${(state.loadMs/1000).toFixed(2)} с`:'';
   }
@@ -118,7 +123,7 @@ export function localAutocomplete({api,toast}){
     $('autocomplete-length').onchange=saveConfig;
     $('autocomplete-middle').onchange=saveConfig;
     $('autocomplete-start').onclick=()=>{
-      // Starting is asynchronous so polling and Stop remain available during NPU compilation.
+      // Starting is asynchronous so polling and Stop remain available during GPU/model initialization.
       ready=false;clear();$('autocomplete-state').textContent='Включаю модель…';
       $('autocomplete-start').disabled=true;$('autocomplete-device').disabled=true;
       api.startAutocomplete().catch(error=>toast(error.message)).finally(refresh);

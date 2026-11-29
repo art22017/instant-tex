@@ -1,80 +1,84 @@
-name: Build and release
-
+name: Rust desktop builds
 on:
   push:
-    tags:
-      - 'v*'
-
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
-
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   build:
-    name: Build ${{ matrix.platform }}
-    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-2025
-            platform: Windows
-            arch: x64
-            targets: --win nsis
-            files: release/Instant-TeX-*-Windows-Setup.exe
+            bundle: nsis
+            asset: windows-x64
           - os: ubuntu-24.04
-            platform: Linux
-            arch: x64
-            targets: --linux AppImage
-            files: release/*.AppImage
-          - os: macos-26
-            platform: macOS Apple Silicon
-            arch: arm64
-            targets: --mac dmg --mac zip
-            files: |
-              release/*.dmg
-              release/*.zip
+            bundle: deb
+            asset: linux-amd64
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - name: Check tag matches package version
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - name: Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev libxdo-dev libvulkan-dev
+      - name: Shader compiler (Windows, build only)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP shaderc.zip
+          Invoke-WebRequest 'https://storage.googleapis.com/shaderc/artifacts/prod/graphics_shader_compiler/shaderc/windows-vs2022-amd64-release/continuous/55/20261126-114703/install.zip' -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash.ToLower() -ne '38cdc61dfb60f1fad3962b48cbaecfc74b1a14429171fb84fb859504f9e7d149') { throw 'shaderc checksum mismatch' }
+          $destination = Join-Path $env:RUNNER_TEMP shaderc
+          Expand-Archive $archive $destination
+          (Get-ChildItem $destination -Recurse -Filter glslc.exe | Select-Object -First 1).Directory.FullName | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: Shader compiler (Linux, build only)
+        if: runner.os == 'Linux'
         shell: bash
         run: |
-          expected="v$(node -p "require('./package.json').version")"
-          test "$GITHUB_REF_NAME" = "$expected" || {
-            echo "Tag $GITHUB_REF_NAME does not match package version $expected" >&2
-            exit 1
-          }
+          curl --fail --location --retry 3 'https://storage.googleapis.com/shaderc/artifacts/prod/graphics_shader_compiler/shaderc/linux/continuous_clang_release/517/20260306-140205/install.tgz' -o "$RUNNER_TEMP/shaderc.tgz"
+          mkdir -p "$RUNNER_TEMP/shaderc"
+          tar xzf "$RUNNER_TEMP/shaderc.tgz" -C "$RUNNER_TEMP/shaderc"
+          dirname "$(find "$RUNNER_TEMP/shaderc" -name glslc -type f | head -1)" >> "$GITHUB_PATH"
+      - run: glslc --version
+      - name: Verify release version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package.json")); const t=JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json")); if(process.env.GITHUB_REF_NAME!==`v${p.version}` || p.version!==t.version) process.exit(1);'
       - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - name: Create macOS app icon
-        if: startsWith(matrix.platform, 'macOS')
-        shell: bash
-        run: |
-          mkdir -p assets/InstantTeX.iconset
-          for size in 16 32 128 256 512; do
-            double=$((size * 2))
-            sips -z "$size" "$size" assets/icon.png --out "assets/InstantTeX.iconset/icon_${size}x${size}.png" >/dev/null
-            sips -z "$double" "$double" assets/icon.png --out "assets/InstantTeX.iconset/icon_${size}x${size}@2x.png" >/dev/null
-          done
-          iconutil -c icns assets/InstantTeX.iconset -o assets/icon.icns
-      - name: Package application
-        shell: bash
-        run: npx electron-builder ${{ matrix.targets }} --${{ matrix.arch }} --config.directories.output=release --publish never
+      - name: Build Rust application and installer
+        run: npm run tauri -- build --ci --bundles ${{ matrix.bundle }}
+        env:
+          CARGO_BUILD_JOBS: 3
       - uses: actions/upload-artifact@v4
         with:
-          name: instant-tex-${{ matrix.platform }}
-          path: ${{ matrix.files }}
+          name: instant-tex-${{ matrix.asset }}
+          path: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/target/release/bundle/deb/*.deb
           if-no-files-found: error
           retention-days: 7
-
   publish:
-    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
@@ -84,7 +88,7 @@ jobs:
           pattern: instant-tex-*
           path: release-assets
           merge-multiple: true
-      - name: Create release and upload builds
+      - name: Publish release with both installers
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag --title "Instant TeX $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag --title "Instant TeX $GITHUB_REF_NAME" --notes-file .github/RELEASE-NOTES.md

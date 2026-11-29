@@ -21,5 +21,5 @@ export function initFileSync({api,$,editor,resources,renderer,scheduleRender,set
   api?.onFileEvent(receive);
   // No per-keystroke diff or IPC. Only a queued external conflict is reconsidered.
   function changed(){if(pending&&waiting&&!applying&&!queued&&!locked()){queued=true;queueMicrotask(()=>{queued=false;recalculate();});}}
-  return{bind,detach,changed,get revision(){return watch?.revision;},get blocked(){return!!pending;},get pending(){return pending;}};
+  return{capture:()=>({watch,base,pending,plan,assetPlan,waiting}),restore:s=>{clear();({watch,base,pending,plan,assetPlan,waiting}=s||{watch:null,base:null,pending:null,plan:null,assetPlan:null,waiting:false});if(pending)recalculate();},bind,detach,changed,get revision(){return watch?.revision;},get blocked(){return!!pending;},get pending(){return pending;}};
 }
