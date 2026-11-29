@@ -91,4 +91,13 @@ jobs:
       - name: Publish release with both installers
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag --title "Instant TeX $GITHUB_REF_NAME" --notes-file .github/RELEASE-NOTES.md
+        shell: bash
+        run: |
+          mapfile -d '' assets < <(find release-assets -type f \( -name '*-setup.exe' -o -name '*.deb' \) -print0)
+          test "${#assets[@]}" -eq 2
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
+            gh release edit "$GITHUB_REF_NAME" --draft=false
+          else
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" --verify-tag --title "Instant TeX $GITHUB_REF_NAME" --notes-file .github/RELEASE-NOTES.md
+          fi
