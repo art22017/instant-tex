@@ -100,7 +100,7 @@ export function initAI({api,$,getContext,getBibliographies=()=>({}),toast,workRe
       const row=document.createElement('div');row.className='chat-history-row';
       const open=document.createElement('button');open.className='chat-history-open';
       const label=document.createElement('strong');label.textContent=chat.turns[0].question.slice(0,80);
-      const detail=document.createElement('small');detail.textContent=(chat.selection?.type==='preview'?'Превью':chat.selection?.text?'Код':'Документ')+' · '+new Date(chat.created).toLocaleDateString('ru-RU');open.append(label,detail);
+      const detail=document.createElement('small');detail.textContent=(chat.selection?.type==='preview'?'Превью':chat.selection?.text?'Код':'Документ')+' ('+new Date(chat.created).toLocaleDateString('ru-RU')+')';open.append(label,detail);
       open.onclick=()=>{active=chat;setMode(chat.mode);anchor=null;$('ai-question').value='';setHistory(false);drawSelection();renderConversation(true);locate();};
       const remove=document.createElement('button');remove.innerHTML=icon('trash');remove.title='Удалить чат';remove.setAttribute('aria-label','Удалить чат');
       remove.onclick=()=>{for(const [id,job] of jobs)if(job.chat===chat){api?.cancelAI(id);if(workReview?.pending?.id===id)workReview.settle({proposalId:workReview.pending.proposalId,accepted:false});jobs.delete(id);}chats=chats.filter(c=>c!==chat);if(active===chat){active=null;drawSelection();renderConversation();}persist();renderHistory();};

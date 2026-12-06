@@ -50,6 +50,16 @@ async fn dispatch(
     }
     let state = app.state::<State>();
     match command.as_str() {
+        "window-theme" => {
+            #[cfg(windows)]
+            {
+                use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute,DWMWA_BORDER_COLOR,DWMWA_CAPTION_COLOR,DWMWA_TEXT_COLOR};
+                let parse=|key:&str|->Result<u32,String>{let s=value[key].as_str().ok_or("Invalid window color")?;let s=s.strip_prefix('#').ok_or("Invalid window color")?;if s.len()!=6||!s.bytes().all(|b|b.is_ascii_hexdigit()){return Err("Invalid window color".into());}let rgb=u32::from_str_radix(s,16).map_err(err)?;Ok((rgb&0xff0000)>>16|(rgb&0x00ff00)|((rgb&0x0000ff)<<16))};
+                let hwnd=window.hwnd().map_err(err)?;
+                for (attribute,key) in [(DWMWA_CAPTION_COLOR,"caption"),(DWMWA_TEXT_COLOR,"text"),(DWMWA_BORDER_COLOR,"border")] { let color=parse(key)?; unsafe { let _=DwmSetWindowAttribute(hwnd.0 as _,attribute as u32,&color as *const u32 as _,std::mem::size_of::<u32>() as u32); } }
+            }
+            Ok(Value::Null)
+        }
         "workspace-load" => { Ok(fs::read(state.root.join("workspace.json")).ok().and_then(|b|serde_json::from_slice::<Value>(&b).ok()).map(|mut v|{v.as_object_mut().map(|o|o.remove("nativeConnections"));v}).unwrap_or(Value::Null)) },
         "workspace-save" => { static WRITES: std::sync::Mutex<()> = std::sync::Mutex::new(()); let _guard=WRITES.lock().map_err(err)?; if !value["tabs"].is_array() || value["tabs"].as_array().unwrap().len()>100 {return Err("Invalid workspace".into());} let mut value=value; let mut connections=state.tabs.lock().unwrap().clone(); if let Some(id)=value["active"].as_str(){connections.insert(id.to_owned(),state.file.lock().unwrap().clone());} value["nativeConnections"]=serde_json::to_value(connections).map_err(err)?; let data=serde_json::to_vec(&value).map_err(err)?;if data.len()>100*1024*1024{return Err("Workspace exceeds 100 MB".into());} let temp=state.root.join("workspace.json.tmp");fs::write(&temp,data).map_err(err)?;fs::rename(temp,state.root.join("workspace.json")).map_err(err)?;Ok(Value::Null) },
         "file-tab" => { let mut tabs=state.tabs.lock().unwrap(); let mut file=state.file.lock().unwrap(); if let Some(from)=value["from"].as_str(){tabs.insert(from.to_owned(),file.clone());} *file=value["to"].as_str().and_then(|id|tabs.remove(id)).flatten(); Ok(Value::Null) },

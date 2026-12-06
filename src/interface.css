@@ -25,13 +25,18 @@
   --chat-input: #24382c;
   --chat-border: #577b60;
 }
+.font-name {color:var(--muted);font-size:10px}
+#theme-preset {width:118px;padding:5px;border:1px solid var(--border);border-radius:5px;background:var(--page);color:var(--ink);font:inherit}
+#custom-palette {display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:6px 0 10px}
+#custom-palette label {margin:0!important;font-size:10px}
+#custom-palette input[type=color] {width:32px!important;height:25px;padding:2px!important;border-radius:5px}
 body {background:var(--page);color:var(--ink)}
 input,textarea,select {font-family:'JetBrains Mono Variable',monospace}
 .cm-scroller {font-weight:670}
 .cm-editor .cm-scroller {font-weight:var(--editor-weight,670)}
 .weight-control {flex-wrap:wrap}
 .weight-control output {margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
-.weight-control input[type='range'] {width:100%;accent-color:#609a72}
+.weight-control input[type='range'] {width:100%;accent-color:var(--accent,#609a72)}
 .cm-editor .cm-tooltip {font-family:'JetBrains Mono Variable',monospace;font-weight:450}
 .cm-editor .cm-completionSection {font-family:'JetBrains Mono Variable',monospace!important;font-weight:500!important}
 .cm-editor .cm-completionDetail {font-style:normal;font-family:inherit}

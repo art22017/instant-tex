@@ -29,7 +29,7 @@ export function renderTrace(container,turn,review){
   let group=container.querySelector(':scope > .trace-history'),answer=container.querySelector(':scope > .trace-final');
   if(!group){group=document.createElement('details');group.className='trace-history';group.innerHTML='<summary></summary><div class="trace-history-body"></div>';container.append(group);}
   group.hidden=!history.length;group.firstChild.innerHTML=icon('ai');
-  const caption=document.createElement('span'),count=history.filter(b=>b.kind==='tool').length;caption.textContent=count?`Thinking · ${count} tools`:'Thinking';group.firstChild.append(caption);
+  const caption=document.createElement('span'),count=history.filter(b=>b.kind==='tool').length;caption.textContent=count?`Thinking (${count} ${count===1?'tool':'tools'})`:'Thinking';group.firstChild.append(caption);
   renderBlocks(group.lastChild,history);
   if(!answer){answer=document.createElement('div');answer.className='trace-final';container.append(answer);}renderBlocks(answer,final?[final]:[]);
 }

@@ -13,9 +13,15 @@ fn bounded(v: &Value, min: f64, max: f64, fallback: f64) -> f64 {
 }
 fn validate(key: &str, v: Value) -> Result<Value, String> {
     match key {
-        "appearance" => Ok(
-            json!({"editorSize":bounded(&v["editorSize"],9.,40.,14.),"editorWeight":bounded(&v["editorWeight"],400.,800.,670.),"previewSize":bounded(&v["previewSize"],12.,40.,19.),"previewZoom":bounded(&v["previewZoom"],50.,250.,100.),"theme":if v["theme"]=="dark"{"dark"}else{"light"}}),
-        ),
+        "appearance" => {
+            let theme=match v["theme"].as_str(){Some("dark"|"ocean"|"lavender"|"amber"|"custom")=>v["theme"].as_str().unwrap(),_=>"light"};
+            let mut custom=serde_json::Map::new();
+            for key in ["surface","page","ink","muted","border","hover","code","selected","chat","chatInput","chatBorder","accent"] {
+                if let Some(color)=v["customPalette"][key].as_str().filter(|s|s.len()==7&&s.starts_with('#')&&s[1..].bytes().all(|b|b.is_ascii_hexdigit())){custom.insert(key.into(),json!(color));}
+            }
+            if v["customPalette"]["dark"].is_boolean(){custom.insert("dark".into(),v["customPalette"]["dark"].clone());}
+            Ok(json!({"editorSize":bounded(&v["editorSize"],9.,40.,14.),"editorWeight":bounded(&v["editorWeight"],400.,800.,670.),"previewSize":bounded(&v["previewSize"],12.,40.,19.),"previewZoom":bounded(&v["previewZoom"],50.,250.,100.),"theme":theme,"customPalette":custom}))
+        }
         "dictionary" => {
             let list = v.as_array().ok_or("Invalid dictionary")?;
             let re = regex::Regex::new(

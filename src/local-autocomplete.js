@@ -63,7 +63,7 @@ export function localAutocomplete({api,toast}){
       if(id!==sequence||view.destroyed||view.state.doc!==doc||view.state.selection.main.head!==pos||!allowed()||completionStatus(view.state))return;
       const suggestion=removeRepeatedClosers(result.text||'',suffix);
       if(suggestion)view.dispatch({effects:showGhost.of({pos,text:suggestion,middle:inMiddle()})});
-      $('autocomplete-detail').textContent=suggestion?`Подсказка за ${result.elapsedMs} мс${result.tokensPerSecond?` · ${result.tokensPerSecond.toFixed(0)} ток/с`:''}`:'Продолжения нет — попробуй дописать строку';
+      $('autocomplete-detail').textContent=suggestion?`Подсказка за ${result.elapsedMs} мс${result.tokensPerSecond?` (${result.tokensPerSecond.toFixed(0)} ток/с)`:''}`:'Продолжения нет — попробуй дописать строку';
     }catch(error){if(id===sequence)$('autocomplete-detail').textContent=error.message;}
   }
   function schedule(){cancel();if(allowed())timer=setTimeout(request,350);}
@@ -93,7 +93,7 @@ export function localAutocomplete({api,toast}){
     $('autocomplete-middle').disabled=loading||busy;
     $('autocomplete-start').disabled=running||busy;
     $('autocomplete-stop').disabled=!running||state.phase==='stopping'||busy;
-    const labels={off:'Модель выключена',starting:'Включаю модель…',stopping:'Останавливаю модель…',on:`Включено · ${state.deviceName}`,error:'Не удалось запустить модель'};
+    const labels={off:'Модель выключена',starting:'Включаю модель…',stopping:'Останавливаю модель…',on:`Включено: ${state.deviceName}`,error:'Не удалось запустить модель'};
     $('autocomplete-state').textContent=state.error||labels[state.phase];
     $('autocomplete-state').classList.toggle('error',!!state.error);
     $('autocomplete-toggle').classList.toggle('active',enabled);
@@ -101,8 +101,8 @@ export function localAutocomplete({api,toast}){
     const adapter=state.adapterName;
     const activeDevice=state.executionDevice;
     $('autocomplete-adapter').textContent=enabled&&activeDevice==='gpu'&&adapter
-      ? `GPU: ${adapter}${state.backend?` · ${state.backend}`:''}${state.fallbackUsed?' · переход на CPU':''}`
-      : (enabled&&activeDevice==='cpu'?`CPU · ${state.backend||'Candle'}`:state.device==='gpu'?'GPU будет определён при запуске модели':'');
+      ? `GPU: ${adapter}${state.backend?` (${state.backend})`:''}${state.fallbackUsed?' (переход на CPU)':''}`
+      : (enabled&&activeDevice==='cpu'?`CPU (${state.backend||'Candle'})`:state.device==='gpu'?'GPU будет определён при запуске модели':'');
     $('autocomplete-path').textContent=state.root;
     $('autocomplete-load-time').textContent=enabled&&state.loadMs!=null?`Запуск занял ${(state.loadMs/1000).toFixed(2)} с`:'';
   }

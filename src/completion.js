@@ -114,7 +114,7 @@ export function completionSource(dictionary){
     const source=ctx.state.doc.toString();
     const vocabulary=source.slice(0,from)+' '.repeat(ctx.pos-from)+source.slice(ctx.pos);
     const options=rankedCommands(dictionary.options(vocabulary),match?.[0]||'').map(item=>({
-      label:item.name,detail:item.uses?`${item.detail} · ${item.uses}`:item.detail,type:'keyword',matches:item.matches,
+      label:item.name,detail:item.uses?`${item.detail}, ${item.uses}`:item.detail,type:'keyword',matches:item.matches,
       apply(view,completion,start,end){snippet(item.template.replace(/\\(?=[{}])/g,'\\\\'))(view,completion,start,end);dictionary.used(item);},
     }));
     // Our order is semantic. Native fuzzy scores/section ranks must not move end above begin.
