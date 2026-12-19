@@ -38,11 +38,9 @@ async def check_live_material_switch(page):
         observations.append({'state':label,'drift':delta,'scroll':pos[2:]})
         assert max(abs(value) for value in delta)<3.1,(anchors,observations)
     await page.keyboard.press('F10');await page.locator('[data-shell-command="appearance-toggle"]').click()
-    category=page.locator('#appearance-options').get_by_role('tab',name='Window',exact=True)
-    if await category.is_visible():await category.click()
-    await page.locator('#appearance-material summary').click()
+    await page.locator('[data-settings-page=window]').click()
     frost=page.locator('#appearance-frost');await frost.focus();await frost.press('Home');await verify('slider off',False)
-    await frost.press('End');await verify('slider on',True);await page.keyboard.press('Escape')
+    await frost.press('End');await verify('slider on',True);await page.click('#settings-ok')
     cdp=await page.context.new_cdp_session(page)
     for value,glass in [('reduce',False),('no-preference',True)]:
         await cdp.send('Emulation.setEmulatedMedia',{'features':[{'name':'prefers-reduced-transparency','value':value}]})
@@ -136,7 +134,7 @@ async def run():
       # Sample the actual material under each label: hide only the text,
       # without altering toolbar geometry, the system filter or the pixels
       # travelling behind it. The worst pixel must leave normal-size labels legible.
-      text_selector='#output-tabs [role=tab],#it-typeset :is(.it-compile-label,.it-compile-short)'
+      text_selector='#output-tabs [role=tab],#it-output-zoom-value'
       labels=await p.locator(text_selector).evaluate_all("ns=>ns.filter(n=>n.getClientRects().length).map(n=>{const range=document.createRange();range.selectNodeContents(n);const b=range.getBoundingClientRect(),ctx=document.createElement('canvas').getContext('2d');ctx.fillStyle=getComputedStyle(n).color;ctx.fillRect(0,0,1,1);return {label:n.textContent,box:[b.left,b.top,b.right,b.bottom],fg:[...ctx.getImageData(0,0,1,1).data].slice(0,3)}}).filter(n=>n.box[2]-n.box[0]>2&&n.box[3]-n.box[1]>2)")
       t=await p.add_style_tag(content=text_selector+'{color:transparent!important}')
       material=await snap('control-without-ink',False);await t.evaluate('n=>n.remove()')

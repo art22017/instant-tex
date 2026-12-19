@@ -81,7 +81,7 @@ try {
   const fileMenu=tab.locator('#it-file-menu');
   for(const [section,items] of [
     [null,[['New document…','new'],['Open file…','open'],['Save','save'],['Save as…','saveAs'],
-      ['Open an example','example'],['Appearance…','appearance'],['Editor guide','help']]],
+      ['Open an example','example'],['Settings…','settings'],['Editor guide','help']]],
     ['insert',[['Figure…','image'],['Bibliography…','read']]],
     ['navigate',[['Go to document body','bodyJump']]],
     ['tools',[['Ask about the document…','assistant']]]
@@ -107,7 +107,7 @@ try {
   const exportButton=tab.getByRole('button',{name:'PDF build options',exact:true});
   assert.equal((await exportButton.innerText()).trim(),'');
   const typeset=tab.getByRole('button',{name:'Compile PDF',exact:true});
-  await checkIcon(typeset,'typeset'); await typeset.click();
+  await checkIcon(typeset,'build'); await typeset.click();
   // A local build is not a request for the options dialog. The browser-only
   // fixture has no native compiler; it must not claim a ready PDF, either.
   assert.equal(await tab.locator('#compile-dialog').isVisible(),false);
@@ -139,9 +139,9 @@ try {
   await documentFor(native,'analysis');
   assert.match((await native.locator('#rendered annotation').allTextContents()).join(' '),/\\to/);
   await native.getByRole('button',{name:'Main menu',exact:true}).click();
-  await native.getByRole('menuitem',{name:'Appearance…',exact:true}).click();
+  await native.getByRole('menuitem',{name:'Settings…',exact:true}).click();
   await native.locator('#theme-preset').selectOption('midnight',{force:true});
-  await native.getByRole('button',{name:'Close appearance settings',exact:true}).click();
+  await native.locator('#settings-ok').click();
   assert.equal(await native.locator('html').getAttribute('data-theme'),'dark');
   const min=native.getByRole('button',{name:'Minimize window',exact:true});
   const max=native.getByRole('button',{name:'Maximize window',exact:true});
@@ -157,12 +157,13 @@ try {
   await native.getByRole('button',{name:'Main menu'}).click();
   assert.equal(await native.locator('#it-file-menu #it-use-system-frame').count(),0);
   await screenshot(native,'instant-tex-svg-compact-window-ipc-fixture');
-  await native.getByRole('menuitem',{name:'Appearance…',exact:true}).click();
-  const windowCategory=native.locator('#appearance-options').getByRole('tab',{name:'Window',exact:true});if(await windowCategory.isVisible())await windowCategory.click();
-  await native.locator('#appearance-material summary').click();
+  await native.getByRole('menuitem',{name:'Settings…',exact:true}).click();
+  await native.locator('[data-settings-page=window]').click();
   const system=native.getByRole('checkbox',{name:'Use system window frame',exact:true});
   assert.equal(await system.isChecked(),false);
   await system.press('Space');
+  assert.equal(await native.locator('#it-window-actions').isVisible(),true);
+  await native.locator('#settings-apply').click();
   await native.locator('#it-window-actions').waitFor({state:'hidden'});
   assert.equal(await system.isChecked(),true);
   await native.keyboard.press('Escape');

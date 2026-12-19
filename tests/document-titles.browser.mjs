@@ -64,8 +64,8 @@ try{
     const autocomplete=page.locator('#autocomplete-toggle');
     assert.ok(await autocomplete.evaluate(el=>!!el.parentElement.hidden));
     assert.equal(await autocomplete.isVisible(),false,'idle suggestions do not take a permanent slot');
-    await page.keyboard.press('F10');const suggestions=page.getByRole('menuitem',{name:'Inline suggestions…',exact:true});
-    assert.ok(await suggestions.isVisible());await suggestions.click();await page.locator('#autocomplete-dialog').waitFor();await page.keyboard.press('Escape');
+    await page.keyboard.press('F10');await page.getByRole('menuitem',{name:'Settings…',exact:true}).click();
+    await page.click('[data-settings-page=suggestions]');await page.locator('#settings-suggestions').waitFor();await page.keyboard.press('Escape');
     await page.keyboard.press('F10');
     assert.equal(await page.locator('#it-file-menu .it-menu-position,#it-file-menu #cursor').count(),0,'passive status does not occupy a command row');
     await page.keyboard.press('Escape');

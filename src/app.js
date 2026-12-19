@@ -58,10 +58,13 @@ import {mountCommands} from './commands.js';
 import './workbench-motion.css';
 import './studio.css';
 import './inspector.css';
+import {createSettings} from './settings.js';
+import './settings.css';
 import {settleInk} from './workbench-motion.js';
 
 const $=id=>document.getElementById(id),api=window.instant,resources=new ResourceStore(),renderer=new DraftRenderer({inlineIssueTargets:true,resolveImage:name=>resources.image(name),getBibliography:name=>resources.bibliography(name)});
 mountIcons();
+const preferences=createSettings();
 let workspace=null;try{workspace=await api?.loadWorkspace();}catch{}
 let persistTimer=0,restoringWorkspace=true;
 function persistWorkspace(owner=null){clearTimeout(persistTimer);if(restoringWorkspace||!activeTab||(openingFile&&owner!==filePickerOwner))return;captureTab();const snapshot={version:1,active:activeTab.id,recent:recentTabs,tabs:tabs.map(t=>({id:t.id,name:t.name,dirty:t.dirty,assets:t.assets,text:t.state.doc.toString(),selection:t.state.selection.toJSON(),scroll:t.scroll,sourceViewport:t.sourceViewport,previewScroll:t.previewScroll,previewViewport:t.previewViewport,sync:t.sync}))};return api?.saveWorkspace(snapshot).then(()=>true).catch(()=>{toast('Workspace recovery could not be saved. Press Ctrl+S to save your files.');return false;});}
@@ -151,7 +154,7 @@ const editingSnapshot=()=>({id:activeTab?.id,doc:editor.state.doc,name:sourceNam
 const problems=initProblems({snapshot:editingSnapshot,reveal:position=>focusSource(position),
   getFocusedSourceLine:()=>editor.hasFocus?editor.state.doc.lineAt(editor.state.selection.main.head).number:null,
   mark:(native,preview)=>putSourceBuildMarks(editor,native,preview)});
-const openCompilerSettings=mountCompilerSettings({trigger:$('compiler-settings')});
+const openCompilerSettings=mountCompilerSettings({trigger:$('compiler-settings'),preferences});
 const compilePane=initCompilePane({openCompilerSettings,notify:toast,isEditorComposing:()=>editor.composing||editor.compositionStarted,
   getSnapshot:editingSnapshot,onBuild:event=>{
     const markers=problems.onBuild(event);
@@ -674,7 +677,7 @@ function toggleFocus() {
   setWorkspaceLayout(layoutMode==='read'?writingLayout:'read');
 }
 let lastGuideMode=appearance.instantMeasure;
-const {setZoom,close:closeAppearance}=mountAppearance({settings:appearance,api,toast,beforeOpen:()=>aiUI?.suspendForSettings(),typographySource:()=>{
+const {setZoom}=mountAppearance({settings:appearance,api,toast,preferences,typographySource:()=>{
   const {doc,selection}=editor.state;
   return instantRenderedDoc===doc&&instantRenderedTab===activeTab?
     {doc,position:selection.main.head,blocks:result.blocks}:null;
@@ -690,7 +693,6 @@ document.fonts.ready.then(()=>{editor.requestMeasure();scheduleMathFocus();});
 function showEditorDialog(id) {
   const dialog=$(id);
   if(dialog.open)return;
-  if(!$('appearance-options').hidden)closeAppearance(true);
   dialog.showModal();
   const content=dialog.querySelector('.reference-dialog-content');
   if(content)content.scrollTop=0;
@@ -700,14 +702,14 @@ function showEditorDialog(id) {
 
 const getAICurrent=()=>activeTab?{tabId:activeTab.id,name:activeTab.name,doc:editor.state.doc}:null;
 const workReview=initWorkReview({editor,$,toast,getCurrent:getAICurrent,canApply:()=>!navLocked(null)&&!switchingTab&&!fileSync?.blocked});
-autocomplete.mount(editor,{locked:()=>!!workReview.pending||!!fileSync?.blocked});
+autocomplete.mount(editor,{preferences,locked:()=>!!workReview.pending||!!fileSync?.blocked});
 fileSync=initFileSync({api,$,editor,resources,renderer,scheduleRender,setDirty,toast,locked:()=>!!workReview.pending,
   restoreReviewFocus:()=>{if($('workspace').classList.contains('preview-only'))compilePane.focusOutput();else editor.focus();}
 });
 // A watched revision deferred by Work may be ready without another editor edit.
 $('work-review').addEventListener('close',()=>fileSync.changed());
 initResources({editor,store:resources,$,api,toast,changed:()=>{renderer.invalidateAssets();scheduleRender();},locked:()=>!!workReview.pending});
-aiUI=initAI({api,$,getCurrent:getAICurrent,toast,workReview});
+aiUI=initAI({api,$,getCurrent:getAICurrent,toast,workReview,preferences});
 function selectionTooltip(selection,rect){
   selected={...selection,rect:{left:rect.left,right:rect.right??rect.left,top:rect.top,bottom:rect.bottom??rect.top}};
   $('selection-ai').hidden=false;$('selection-ai').style.left=Math.max(5,Math.min(innerWidth-$('selection-ai').offsetWidth-5,rect.left))+'px';
@@ -841,7 +843,7 @@ document.addEventListener('keydown',e=>{
     // A visible overlay consumes its own first Escape. Don't leave preview
     // mode as a side effect of dismissing a hint, menu, chat or dialog.
     if(!e.repeat && $('workspace').classList.contains('preview-only') && $('ai-panel').hidden &&
-       !document.querySelector('#appearance-options:not([hidden]),.it-shell-menu:not([hidden]),.cm-tooltip-autocomplete')) {
+       !document.querySelector('.it-shell-menu:not([hidden]),.cm-tooltip-autocomplete')) {
       e.preventDefault();toggleFocus();return;
     }
   }
@@ -901,13 +903,30 @@ function resetSplit(){manualSplit=null;try{localStorage.removeItem(splitWidthKey
 divider.title='Resize panes. Double-click or press Enter for automatic width.';
 divider.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End Enter');
 divider.addEventListener('dblclick',e=>{if(e.button===0&&canResizeSplit()){e.preventDefault();resetSplit();}});
+// Reveal the grip before the cursor reaches the hit lane. Keep the edges
+// of both panes usable for selecting text and dragging a scrollbar.
+let seamFrame=0;
+function hideGrip(){
+  cancelAnimationFrame(seamFrame);seamFrame=0;divider.removeAttribute('data-near');
+}
+splitWorkspace.addEventListener('pointermove',event=>{
+  if(event.pointerType==='touch'||event.buttons||layoutMode!=='split')return;
+  cancelAnimationFrame(seamFrame);
+  seamFrame=requestAnimationFrame(()=>{
+    seamFrame=0;
+    const rect=divider.getBoundingClientRect();
+    divider.toggleAttribute('data-near',rect.width>0&&Math.abs(event.clientX-rect.x-rect.width/2)<34);
+  });
+},{passive:true});
+splitWorkspace.addEventListener('pointerleave',hideGrip);
+window.addEventListener('blur',hideGrip);
 for(const scroller of [editor.scrollDOM,previewScroll]){
   let idle;
   scroller.addEventListener('scroll',()=>{scroller.classList.add('it-scrolling');clearTimeout(idle);idle=setTimeout(()=>scroller.classList.remove('it-scrolling'),600);},{passive:true});
 }
 divider.onpointerdown=e=>{
   if(e.button!==0||!e.isPrimary||!canResizeSplit()||splitDrag)return;
-  divider.focus({preventScroll:true});
+  hideGrip();divider.focus({preventScroll:true});
   try{divider.setPointerCapture(e.pointerId);splitDrag={id:e.pointerId,start:splitWidth};divider.setAttribute('data-resizing','');}catch{/* no captured drag */}
 };
 divider.onpointermove=e=>{
@@ -961,7 +980,7 @@ projectNavigator=mountProjectNavigator({
   getTabs:()=>tabs.map(t=>({id:t.id,name:t.name,active:t===activeTab})),
   activateTab:id=>{const t=tabs.find(t=>t.id===id);if(t)return switchTab(t);}
 });
-installWindowChrome({toast,setZoom,workspaceLayout:layoutPicker.element,buildLocal:()=>compilePane.buildLocal(),beforeClose:()=>api?.setDirty(dirty||tabs.some(t=>t!==activeTab&&t.dirty))});
+installWindowChrome({toast,setZoom,preferences,workspaceLayout:layoutPicker.element,buildLocal:()=>compilePane.buildLocal(),beforeClose:()=>api?.setDirty(dirty||tabs.some(t=>t!==activeTab&&t.dirty))});
 compilePane.mountChrome($('it-output-slot'),$('it-preview-zoom'),$('it-build-feedback-slot'));
 projectNavigator.place();
 problems.place();
@@ -986,6 +1005,15 @@ followToggle.onclick=()=>{
   try{localStorage.setItem(followPreference,followEditor?'on':'off');}catch{}
 };
 $('it-navigation-slot')?.append(followToggle);
+const followField=$('settings-follow');
+followField.onchange=preferences.refresh;
+preferences.register({
+  pages:['instant'],
+  begin(){followField.checked=followEditor;},
+  dirty:()=>followField.checked!==followEditor,
+  apply(){if(followField.checked!==followEditor)followToggle.click();},
+  reset(){followField.checked=true;},
+});
 // No resize or inferred preference: restored and first-run workspaces remain
 // side by side unless the user explicitly picked another layout.
 if(savedLayout)setWorkspaceLayout(savedLayout.mode);

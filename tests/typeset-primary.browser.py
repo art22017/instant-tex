@@ -65,7 +65,7 @@ async def test():
             await editor.focus();await p.keyboard.press('F10');await p.keyboard.press('Alt+v');await vp.wait_for();await p.keyboard.press('Escape')
             assert await editor.evaluate('n=>n===document.activeElement'),'switching menus lost the editing focus'
             await editor.focus();await p.keyboard.press('F10');await p.locator('[data-shell-command="appearance-toggle"]').click()
-            await p.locator('#appearance-options').wait_for();await p.keyboard.press('Escape')
+            await p.locator('#settings-dialog').wait_for();await p.keyboard.press('Escape')
             assert await editor.evaluate('n=>n===document.activeElement'),'settings should restore the active editing caret'
             # A layout chosen from an editor-opened menu can hide that very editor.
             # In that case the stable layout opener, not document.body, gets focus.
@@ -75,11 +75,12 @@ async def test():
             instant=p.get_by_role('tab',name='Instant',exact=True);pdf=p.get_by_role('tab',name='PDF',exact=True)
             assert await instant.get_attribute('aria-selected')=='true' and await pdf.get_attribute('aria-selected')=='false'
             assert await button.get_attribute('aria-label')=='Compile PDF' and not [c for c,v in calls if c=='tex-build']
+            assert await button.locator('.lucide-build').is_visible()
             before=await button.bounding_box();assert before
             if evidence:await p.screenshot(path=str(evidence/'instant-before-compilation.png'),animations='disabled')
             await button.click();await asyncio.wait_for(first.wait(),8);await p.locator('#it-typeset[aria-busy=true][aria-disabled=true]').wait_for()
             during=await button.bounding_box();assert before==during and await button.get_attribute('aria-label')=='Compile PDF'
-            assert await button.locator('.lucide-refresh').is_visible() and (await button.inner_text()).strip()=='Compile PDF'
+            assert await button.locator('.lucide-refresh').is_visible() and not (await button.inner_text()).strip()
             assert await instant.get_attribute('aria-selected')=='true' and not await p.locator('#workspace-pdf').is_visible()
             if evidence:await p.screenshot(path=str(evidence/'instant-during-compilation.png'),animations='disabled')
             assert not await p.locator('#compile-dialog').is_visible();assert len([c for c,_ in calls if c=='tex-build'])==1
@@ -90,6 +91,7 @@ async def test():
                 print('Calls:',[c for c,v in calls],'status:',await p.locator('.compile-state').text_content(),'toast:',await p.locator('#toast').text_content(),'logs',logs,'page errors',errors,flush=True);raise
             assert await instant.get_attribute('aria-selected')=='true' and await button.get_attribute('aria-label')=='Compile PDF'
             if evidence:await p.screenshot(path=str(evidence/'instant-after-compilation.png'),animations='disabled')
+            assert await button.locator('.lucide-build').is_visible()
             assert len(ready)==1;assert await p.evaluate('window.instantDebug.editor.state.doc.toString()')==source
             await p.locator('#export-toggle').click();await p.locator('#compile-open').click();await p.locator('#compile-dialog[open]').wait_for()
             opts=p.locator('.compile-details-view');assert await opts.locator('#compile-offline-help').inner_text()=='Compile PDF and F5 always run offline.'

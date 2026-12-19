@@ -113,7 +113,14 @@ export function initCodexUI({$,api,onChange=()=>{},wire=transport()}){
     get model(){return model.value;},
     get modelLabel(){return model.selectedOptions[0]?.label||'';},
     get disclosure(){return disclosure.textContent;},
-    setExpanded(open){if(!open)modelChoice.close();settings.hidden=!open;},
+    setExpanded(open){
+      if(!panel.contains(settings))return;
+      if(!open)modelChoice.close();settings.hidden=!open;
+    },
+    restoreModel(value){
+      model.value=[...model.options].some(o=>o.value===value)?value:'';
+      modelChoice.sync();onChange();
+    },
     setScope(selected,editing){selectionOnly=selected;work=editing;render();},
     disable(value){running=value;render();},
     closeChoices(){modelChoice.close();},

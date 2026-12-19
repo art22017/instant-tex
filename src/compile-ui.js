@@ -34,7 +34,7 @@ export function initCompilePane({openCompilerSettings=null,getSnapshot,getTabSna
         </section>
         <footer class="compile-permission-footer">
           <button class="compile-done" type="button">Done</button>
-          <button class="compile-configure" type="button" data-ui-action="primary" aria-haspopup="dialog" aria-controls="compiler-settings-dialog" hidden>Choose compiler…</button>
+          <button class="compile-configure" type="button" data-ui-action="primary" aria-haspopup="dialog" aria-controls="settings-dialog" hidden>Choose compiler…</button>
           <button class="compile-offer" type="button" hidden>Compile with downloads…</button>
         </footer>
       </div>

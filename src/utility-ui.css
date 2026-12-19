@@ -18,7 +18,7 @@
 }
 /* A person can choose a light tools surface with a dark document, or the
    reverse. Text, controls, and selection must be legible on their own paint. */
-:is(dialog,#appearance-options,#it-output-actions,#export-options,.it-shell-menu,#ai-panel,#ai-model-menu,#problems-panel,#project-tool-window,#toast) {
+:is(dialog,#it-output-actions,#export-options,.it-shell-menu,#ai-panel,#ai-model-menu,#problems-panel,#project-tool-window,#toast) {
   --surface:var(--panel-surface,var(--desk-utility-surface));
   --ink:var(--panel-ink,var(--desk-utility-ink));
   --muted:var(--panel-muted,var(--desk-utility-muted));
@@ -34,12 +34,12 @@
   color:var(--ink);
   color-scheme:var(--panel-color-scheme,inherit);
 }
-:root[data-appearance=custom] :is(dialog,#appearance-options,#it-output-actions,#export-options,.it-shell-menu,#ai-panel,#ai-model-menu,#problems-panel,#project-tool-window,#toast) {
+:root[data-appearance=custom] :is(dialog,#it-output-actions,#export-options,.it-shell-menu,#ai-panel,#ai-model-menu,#problems-panel,#project-tool-window,#toast) {
   /* The custom ink was validated on this exact color. A decorative tint can
      make a middle-gray custom palette fail contrast by a few tenths. */
   --utility-field:var(--surface);
 }
-:is(dialog,#appearance-options,#it-output-actions,#export-options,.it-shell-menu,#ai-panel) {
+:is(dialog,#it-output-actions,#export-options,.it-shell-menu,#ai-panel) {
   border-radius:var(--utility-radius);
   box-shadow:var(--utility-shadow);
 }
@@ -51,7 +51,7 @@
 :root[data-theme=dark]:has(header.it-shell) :is(dialog,#compile-dialog)::backdrop {
   background:linear-gradient(to bottom,rgb(0 0 0 / .06) 0 50px,rgb(0 0 0 / .39) 50px);
 }
-:is(#appearance-options,#it-output-actions,#export-options,.it-shell-menu,#ai-panel) {
+:is(#it-output-actions,#export-options,.it-shell-menu,#ai-panel) {
   background:var(--surface);
   -webkit-backdrop-filter:none;
   backdrop-filter:none;
@@ -71,20 +71,20 @@
 }
 #editor .cm-tooltip-autocomplete > ul {scrollbar-width:thin;scrollbar-color:var(--utility-scroll) var(--surface);}
 #editor .cm-tooltip-autocomplete .cm-completionDetail {color:var(--muted);}
-:is(dialog,#appearance-options,#it-output-actions,#export-options,.it-shell-menu,#ai-panel,.problem-scroll,.template-list,#help-dialog) {
+:is(dialog,#it-output-actions,#export-options,.it-shell-menu,#ai-panel,.problem-scroll,.template-list,#help-dialog) {
   scrollbar-width:thin;
   scrollbar-color:var(--utility-scroll) var(--surface);
 }
 
 /* Field controls keep native values, disclosure and keyboard handling. */
-:is(dialog,#appearance-options,#it-output-actions,#ai-panel) :is(select:not([multiple]), input:not([type=checkbox],[type=range],[type=color]), textarea) {
+:is(dialog,#it-output-actions,#ai-panel) :is(select:not([multiple]), input:not([type=checkbox],[type=range],[type=color]), textarea) {
   border-radius:var(--utility-control-radius);
   border-color:var(--border);
   background-color:var(--utility-field);
   color:var(--ink);
 }
 #ai-panel .ai-composer {background:var(--utility-field);border-color:var(--border);}
-:is(dialog,#appearance-options,#it-output-actions,#ai-panel) select:not([multiple]) {
+:is(dialog,#it-output-actions,#ai-panel) select:not([multiple]) {
   appearance:none;
   min-block-size:var(--utility-control-height);
   padding-inline-end:26px;
@@ -93,7 +93,7 @@
   background-size:4px 4px;
   background-repeat:no-repeat;
 }
-:is(dialog,#appearance-options,#it-output-actions) input[type=checkbox] {
+:is(dialog,#it-output-actions) input[type=checkbox] {
   accent-color:var(--accent);
   inline-size:15px;
   block-size:15px;
@@ -131,40 +131,40 @@
     #output-live-tab,#output-compiled-tab,#it-output-actions-toggle,#it-typeset,#export-toggle):focus-visible {
     outline:1px solid var(--utility-focus);outline-offset:-1px;
   }
-  :is(dialog,#appearance-options,#it-output-actions) input[type=checkbox] {
+  :is(dialog,#it-output-actions) input[type=checkbox] {
     appearance:none;display:inline-grid;place-items:center;
     padding:0;border:1px solid var(--muted);border-radius:3px;background:var(--utility-field);cursor:pointer;
   }
-  :is(dialog,#appearance-options,#it-output-actions) input[type=checkbox]:checked {background:var(--accent);border-color:var(--accent);}
-  :is(dialog,#appearance-options,#it-output-actions) input[type=checkbox]:checked::after {
+  :is(dialog,#it-output-actions) input[type=checkbox]:checked {background:var(--accent);border-color:var(--accent);}
+  :is(dialog,#it-output-actions) input[type=checkbox]:checked::after {
     content:'';inline-size:7px;block-size:4px;border:solid var(--on-accent);border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg);
   }
-  :is(dialog,#appearance-options,#it-output-actions) input[type=range] {
+  :is(dialog,#it-output-actions) input[type=range] {
     appearance:none;background:transparent;cursor:pointer;
   }
-  :is(dialog,#appearance-options,#it-output-actions) input[type=range]::-webkit-slider-runnable-track {
+  :is(dialog,#it-output-actions) input[type=range]::-webkit-slider-runnable-track {
     block-size:4px;border-radius:3px;background:var(--border);
   }
-  :is(dialog,#appearance-options,#it-output-actions) input[type=range]::-webkit-slider-thumb {
+  :is(dialog,#it-output-actions) input[type=range]::-webkit-slider-thumb {
     appearance:none;inline-size:12px;block-size:12px;margin-block-start:-4px;
     border:1px solid var(--surface);border-radius:50%;background:var(--ink);
   }
-  :is(dialog,#appearance-options,#it-output-actions) input[type=range]::-moz-range-track {block-size:4px;border-radius:3px;background:var(--border);}
-  :is(dialog,#appearance-options,#it-output-actions) input[type=range]::-moz-range-thumb {inline-size:12px;block-size:12px;border:1px solid var(--surface);border-radius:50%;background:var(--ink);}
+  :is(dialog,#it-output-actions) input[type=range]::-moz-range-track {block-size:4px;border-radius:3px;background:var(--border);}
+  :is(dialog,#it-output-actions) input[type=range]::-moz-range-thumb {inline-size:12px;block-size:12px;border:1px solid var(--surface);border-radius:50%;background:var(--ink);}
 }
 
-:is(dialog,#appearance-options,#it-output-actions,#export-options,.it-shell-menu,#ai-panel,#problems-panel) :is(button,input,select,textarea,summary,[role=treeitem],.utility-choice-trigger):focus:not(:focus-visible) {outline:none;}
-:is(dialog,#appearance-options,#it-output-actions,#export-options,.it-shell-menu,#ai-panel,#problems-panel) :is(button,input,select,textarea,summary,[role=treeitem],.utility-choice-trigger):focus-visible {
+:is(dialog,#it-output-actions,#export-options,.it-shell-menu,#ai-panel,#problems-panel) :is(button,input,select,textarea,summary,[role=treeitem],.utility-choice-trigger):focus:not(:focus-visible) {outline:none;}
+:is(dialog,#it-output-actions,#export-options,.it-shell-menu,#ai-panel,#problems-panel) :is(button,input,select,textarea,summary,[role=treeitem],.utility-choice-trigger):focus-visible {
   outline:1px solid var(--utility-focus);
   outline-offset:1px;
   box-shadow:none;
 }
 :is(#problems-panel,.it-shell-menu) :is(button,[role=treeitem]):focus-visible {outline-offset:-2px;}
-:is(dialog,#appearance-options,#ai-panel) :is(h1,h2,h3)[tabindex='-1']:focus {outline:none;}
+:is(dialog,#ai-panel) :is(h1,h2,h3)[tabindex='-1']:focus {outline:none;}
 
 /* Button roles shared by setup, export and settings. Local UI may opt in
    explicitly; the bottom utility pane and titlebar keep their own geometry. */
-:is(dialog,#appearance-options,#it-output-actions,#ai-panel) :is([data-ui-action],.compile-run,.compile-save,#autocomplete-start,#autocomplete-stop,#autocomplete-folder,#appearance-reset,[data-codex=login],#ai-send) {
+:is(dialog,#it-output-actions,#ai-panel) :is([data-ui-action],.compile-run,.compile-save,#autocomplete-start,#autocomplete-stop,#autocomplete-folder,[data-codex=login],#ai-send) {
   min-block-size:var(--utility-control-height);
   border:1px solid var(--border);
   border-radius:var(--utility-control-radius);
@@ -172,50 +172,43 @@
   background:var(--utility-field);
   font:580 12px/1.3 var(--ui-font,system-ui,sans-serif);
 }
-:is(dialog,#appearance-options,#it-output-actions,#ai-panel) :is([data-ui-action],.compile-run,.compile-save,#autocomplete-stop,#autocomplete-folder,#appearance-reset):not(:disabled):hover {
+:is(dialog,#it-output-actions,#ai-panel) :is([data-ui-action],.compile-run,.compile-save,#autocomplete-stop,#autocomplete-folder):not(:disabled):hover {
   background:var(--hover);
 }
-:is(dialog,#appearance-options,#it-output-actions,#ai-panel) :is([data-ui-action=primary],.compile-save,#autocomplete-start,[data-codex=login],#ai-send):not(:disabled) {
+:is(dialog,#it-output-actions,#ai-panel) :is([data-ui-action=primary],.compile-save,#autocomplete-start,[data-codex=login],#ai-send):not(:disabled) {
   background:var(--accent);
   border-color:var(--accent);
   color:var(--on-accent);
 }
-:is(dialog,#appearance-options,#it-output-actions,#ai-panel) :is([data-ui-action=primary],.compile-save,#autocomplete-start,[data-codex=login],#ai-send):not(:disabled):hover {
+:is(dialog,#it-output-actions,#ai-panel) :is([data-ui-action=primary],.compile-save,#autocomplete-start,[data-codex=login],#ai-send):not(:disabled):hover {
   filter:none;
   background:color-mix(in srgb,var(--accent) 90%,var(--on-accent));
 }
-:is(dialog,#appearance-options,#it-output-actions,#ai-panel) :is([data-ui-action],.compile-run,.compile-save,#autocomplete-start,#autocomplete-stop,#autocomplete-folder,#appearance-reset,[data-codex=login],#ai-send):disabled {
+:is(dialog,#it-output-actions,#ai-panel) :is([data-ui-action],.compile-run,.compile-save,#autocomplete-start,#autocomplete-stop,#autocomplete-folder,[data-codex=login],#ai-send):disabled {
   color:var(--muted);
   opacity:.75;
   cursor:default;
 }
-:is(dialog,#appearance-options,#it-output-actions,#ai-panel) [data-ui-action=ghost] {
+:is(dialog,#it-output-actions,#ai-panel) [data-ui-action=ghost] {
   background:transparent;
   border-color:transparent;
 }
-#appearance-options .appearance-footer #appearance-reset {
-  color:var(--muted);
-  background:transparent;
-  border-color:transparent;
-  font-weight:500;
-}
-#appearance-options .appearance-footer #appearance-reset:hover {background:var(--hover);color:var(--ink);}
 
 @media (forced-colors:active) {
   :root:has(header.it-shell) :is(dialog,#compile-dialog)::backdrop {background:rgb(0 0 0 / .2);}
-  :is(dialog,#appearance-options,#it-output-actions,#export-options,.it-shell-menu,#ai-panel,.problem-scroll,.template-list,#help-dialog) {scrollbar-width:auto;scrollbar-color:auto;box-shadow:none;}
-  :is(dialog,#appearance-options,#it-output-actions,#ai-panel) select:not([multiple]) {appearance:auto;background-image:none;padding-inline-end:6px;}
-  :is(dialog,#appearance-options,#it-output-actions,#export-options,.it-shell-menu,#ai-panel,#problems-panel) :is(button,input,select,textarea,summary,[role=treeitem],.utility-choice-trigger):focus-visible {outline:2px solid Highlight;}
+  :is(dialog,#it-output-actions,#export-options,.it-shell-menu,#ai-panel,.problem-scroll,.template-list,#help-dialog) {scrollbar-width:auto;scrollbar-color:auto;box-shadow:none;}
+  :is(dialog,#it-output-actions,#ai-panel) select:not([multiple]) {appearance:auto;background-image:none;padding-inline-end:6px;}
+  :is(dialog,#it-output-actions,#export-options,.it-shell-menu,#ai-panel,#problems-panel) :is(button,input,select,textarea,summary,[role=treeitem],.utility-choice-trigger):focus-visible {outline:2px solid Highlight;}
   .utility-choice-trigger,.utility-choice-list {border-color:ButtonText;}
   .utility-choice-option:is([data-active],:hover):not([aria-disabled=true]) {background:Highlight;color:HighlightText;forced-color-adjust:none;}
   #editor .cm-tooltip-autocomplete {box-shadow:none;}
   #editor .cm-tooltip-autocomplete > ul {scrollbar-width:auto;scrollbar-color:auto;}
-  :is(dialog,#appearance-options,#it-output-actions,#ai-panel) :is([data-ui-action],.compile-run,.compile-save,#autocomplete-start,#autocomplete-stop,#autocomplete-folder,#appearance-reset,[data-codex=login],#ai-send) {
+  :is(dialog,#it-output-actions,#ai-panel) :is([data-ui-action],.compile-run,.compile-save,#autocomplete-start,#autocomplete-stop,#autocomplete-folder,[data-codex=login],#ai-send) {
     background:ButtonFace;
     border-color:ButtonText;
     color:ButtonText;
   }
-  :is(dialog,#appearance-options,#it-output-actions,#ai-panel) :is([data-ui-action],.compile-run,.compile-save,#autocomplete-start,#autocomplete-stop,#autocomplete-folder,#appearance-reset,[data-codex=login],#ai-send):disabled {
+  :is(dialog,#it-output-actions,#ai-panel) :is([data-ui-action],.compile-run,.compile-save,#autocomplete-start,#autocomplete-stop,#autocomplete-folder,[data-codex=login],#ai-send):disabled {
     color:GrayText;
     opacity:1;
   }

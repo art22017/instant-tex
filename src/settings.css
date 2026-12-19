@@ -1,0 +1,186 @@
+/* One dialog, with independent scroll positions for navigation and form. */
+#settings-dialog[open] {
+  --side-width:clamp(218px,24vw,255px);
+  --page-pad:clamp(20px,3vw,34px);
+  --settings-line:color-mix(in srgb,var(--ink) 12%,transparent);
+  --settings-fill:color-mix(in srgb,var(--ink) 6%,transparent);
+  --appearance-label:clamp(112px,13vw,156px);
+  --appearance-control:minmax(0,1fr);
+  display:grid;grid-template-rows:51px minmax(0,1fr) auto;
+  width:min(950px,calc(100vw - 48px));height:min(644px,calc(100dvh - 60px));
+  min-width:0;max-width:none;max-height:none;overflow:hidden;padding:0;
+  color:var(--ink);background:var(--surface);font:440 13px/1.48 var(--ui-font);
+  border-radius:13px;border:1px solid var(--settings-line);user-select:none;
+}
+#settings-dialog :is(h2,h3,label,p) {margin:0;color:inherit;}
+#settings-dialog .settings-head,#settings-dialog .settings-trail,.settings-footer {
+  display:flex;align-items:center;gap:8px;
+}
+#settings-dialog .settings-head {padding:0 12px 0 18px;border-block-end:1px solid var(--settings-line);}
+#settings-dialog .settings-head img {width:21px;height:21px;flex-basis:21px;border-radius:5px;margin-inline-end:2px;}
+#settings-dialog #settings-heading {flex:1;font:570 14px/1.4 var(--ui-font);}
+#settings-dialog :is(.settings-head,.settings-trail,.settings-search) button {
+  flex:none;display:grid;place-items:center;width:30px;height:30px;border:0;
+  padding:0;border-radius:6px;color:var(--muted);background:transparent;
+}
+#settings-dialog :is(.settings-head,.settings-trail,.settings-search) button:not(:disabled):hover {
+  color:var(--ink);background:var(--settings-fill);
+}
+#settings-dialog button:disabled {opacity:.42;cursor:default;}
+#settings-dialog svg {stroke-width:1.75;}
+#settings-dialog .settings-body {display:grid;min-height:0;grid-template-columns:var(--side-width) minmax(0,1fr);}
+#settings-dialog .settings-sidebar {
+  display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  border-inline-end:1px solid var(--settings-line);background:color-mix(in srgb,var(--code) 23%,var(--surface));
+}
+:root[data-appearance=custom] #settings-dialog .settings-sidebar {background:var(--surface);}
+#settings-dialog .settings-search {
+  display:flex;flex:none;gap:8px;align-items:center;margin:15px 13px 10px;
+  min-height:34px;padding-inline:10px 5px;background:var(--settings-fill);
+  border-radius:7px;color:var(--muted);
+}
+#settings-dialog .settings-search:focus-within {box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent);}
+#settings-dialog .settings-search span {display:flex;}
+#settings-dialog :is(.settings-search,.category-title) svg {width:16px;height:16px;}
+#settings-dialog #settings-filter {
+  width:100%;min-width:0;min-height:0;padding:0;border:0;outline:0;background:transparent;
+  font:440 12.5px/1.4 var(--ui-font);color:var(--ink);
+}
+#settings-filter::placeholder {color:var(--muted);opacity:1;}
+#settings-dialog #settings-clear {width:23px;height:23px;}
+#settings-tree,.settings-scroll {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--utility-scroll) transparent;}
+#settings-tree {padding:0 8px 18px;}
+#settings-tree>div+div {margin-block-start:7px;}
+#settings-dialog #settings-tree button {
+  display:flex;align-items:center;justify-content:start;padding:5px 12px 5px 34px;gap:7px;
+  width:100%;min-height:33px;border:none;border-radius:6px;text-align:start;
+  font:455 13px/1.35 var(--ui-font);color:var(--ink);background:transparent;
+}
+#settings-dialog #settings-tree button.category-title {font-weight:570;padding-inline:7px 4px;gap:6px;}
+.category-title svg {flex:none;color:var(--muted);}
+.category-title[aria-expanded=true] svg {transform:rotate(90deg);}
+#settings-dialog #settings-tree button:hover {background:var(--settings-fill);}
+#settings-dialog #settings-tree button[aria-current] {background:color-mix(in srgb,var(--accent) 18%,transparent);font-weight:550;}
+#settings-tree button[data-modified]::after {
+  content:"";width:6px;height:6px;flex:none;margin-inline-start:auto;border-radius:50%;background:var(--accent);
+}
+#settings-dialog #settings-empty {padding:3px 20px;color:var(--muted);}
+#settings-dialog .settings-detail {display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;}
+#settings-dialog .settings-trail {gap:3px;min-height:65px;padding:8px calc(var(--page-pad) - 7px) 7px var(--page-pad);}
+#settings-dialog #settings-location {
+  min-width:0;display:flex;align-items:center;gap:7px;flex:1;font:510 14px/1.4 var(--ui-font);
+  letter-spacing:-.012em;
+}
+#settings-location span,#settings-location i {color:var(--muted);}
+#settings-location i {display:flex;}
+#settings-location svg {width:15px;height:15px;}
+#settings-location strong {font-weight:620;}
+#settings-dialog .settings-scroll {padding:0 var(--page-pad) 25px;scroll-padding-block:12px;}
+#settings-dialog .settings-scroll h3 {
+  display:flex;align-items:center;gap:12px;margin-block:24px 12px;
+  font:570 13px/1.45 var(--ui-font);
+}
+#settings-dialog .settings-scroll section>h3:first-child {margin-block-start:5px;}
+#settings-dialog .settings-scroll h3::after {content:"";flex:1;height:1px;background:var(--settings-line);}
+#settings-dialog .appearance-row {
+  display:grid;grid-template-columns:var(--appearance-label) var(--appearance-control);align-items:center;
+  gap:14px;min-height:42px;width:100%;max-width:550px;font:inherit;
+}
+#settings-dialog .appearance-row .utility-choice {max-width:300px;}
+#settings-dialog .appearance-font-controls {gap:10px;}
+#settings-dialog .appearance-font-controls .utility-choice {max-width:none;}
+#settings-dialog .utility-choice-trigger {background:var(--settings-fill);padding-inline:11px;gap:10px;font-weight:470;}
+#settings-dialog .utility-choice-trigger:is(:hover,[aria-expanded=true]) {background:var(--hover);}
+#settings-dialog .appearance-swatch {width:24px;height:14px;border:0;border-radius:4px;box-shadow:0 0 0 1px var(--settings-line);}
+#settings-dialog .utility-choice-option {min-height:30px;gap:10px;}
+#settings-dialog .utility-choice-group {display:block;margin:7px 9px 3px;color:var(--muted);font:520 11.5px/1.35 var(--ui-font);}
+#settings-dialog .appearance-size {border:0;border-radius:7px;padding-inline:3px;background:var(--settings-fill);}
+#settings-dialog .appearance-size input[type=number] {width:2.4ch;font-size:12px;padding:0;min-height:0;}
+#settings-dialog .appearance-size [data-size-step] {border:0;border-radius:5px;}
+#settings-dialog .appearance-size:has(input:focus-visible) {outline:0;box-shadow:inset 0 -2px var(--accent);}
+#settings-dialog .appearance-slider {grid-template-columns:minmax(0,1fr) 42px;max-width:338px;}
+#settings-dialog .appearance-slider output {color:var(--muted);font-size:12px;}
+#settings-dialog .appearance-slider input[type=range]::-webkit-slider-thumb {background:var(--accent);}
+#settings-dialog #custom-palette {max-width:550px;display:grid;grid-template-columns:1fr 1fr;gap:5px 26px;}
+#settings-dialog #custom-palette .appearance-row {grid-template-columns:1fr auto;}
+#settings-dialog #appearance-contrast {grid-column:1/-1;}
+#settings-dialog #custom-palette input {border:none;border-radius:6px;background:var(--settings-fill);padding:3px;}
+#settings-dialog .settings-check {display:flex;align-items:center;gap:9px;min-height:32px;}
+#settings-dialog .settings-note,#settings-dialog #instant-width-note {
+  font:430 12px/1.55 var(--ui-font);color:var(--muted);margin:7px 0 14px;max-width:64ch;
+}
+#settings-dialog #appearance-frame-option {margin-top:8px;}
+#settings-dialog .appearance-type-proof,.theme-preview {
+  min-width:0;overflow:hidden;border-radius:8px;background:var(--code);color:var(--workspace-ink);
+  border:1px solid var(--settings-line);padding:20px;
+}
+#settings-dialog .appearance-type-proof {grid-template-columns:70px minmax(0,1fr);gap:10px;}
+#settings-dialog .appearance-type-proof small {color:inherit;opacity:.76;}
+#settings-dialog #appearance-proof-render p {font:inherit;color:inherit;}
+#settings-dialog #appearance-proof-source {color:inherit;font:var(--editor-weight) var(--editor-size)/1.45 var(--editor-font);}
+#settings-dialog #settings-appearance .utility-choice-trigger {background:var(--utility-field);}
+#settings-dialog #settings-appearance .utility-choice-trigger:hover {background:var(--hover);}
+.theme-preview {display:grid;grid-template-columns:1.15fr 1fr;min-height:135px;padding:0;}
+.scheme-code,.scheme-output {align-content:center;min-width:0;display:grid;padding:20px;}
+.scheme-code {grid-template-columns:max-content 1fr;gap:6px 15px;font:var(--editor-weight) 13px/1.6 var(--editor-font);}
+.scheme-code span {opacity:.5;}
+.scheme-code code {color:inherit;font:inherit;background:transparent;overflow-wrap:anywhere;padding:0;}
+.scheme-code b {color:var(--workspace-accent);font-weight:inherit;}
+.scheme-code em {color:var(--typeset-math-fence,currentColor);font-style:normal;}
+.scheme-code i {color:var(--typeset-number,currentColor);font-style:normal;}
+.scheme-output {border-inline-start:1px solid var(--settings-line);gap:10px;font:400 18px/1.35 var(--preview-font);}
+.scheme-output strong {font-size:1.16em;}
+#settings-dialog .compiler-settings-scope,#settings-dialog .compiler-settings-intro {color:var(--muted);}
+#settings-dialog .compiler-settings-current {margin:0 0 20px;}
+#settings-dialog .compiler-settings-status[data-error] {color:var(--panel-problem-error);}
+#settings-dialog .compiler-settings-engine {min-height:39px;}
+#settings-dialog .compiler-settings-restriction {font-size:12px;}
+#settings-dialog .compiler-settings-path-row {margin-block-start:5px;}
+#settings-dialog #codex-settings {padding:0;background:none;border:0;max-height:none;overflow:visible;font:inherit;}
+#settings-dialog .codex-note {font-size:12px;color:var(--muted);opacity:1;margin:15px 0;}
+#settings-dialog .codex-models {margin:18px 0 12px;}
+#settings-dialog .codex-models .utility-choice {max-width:310px;flex:1;}
+#settings-dialog .codex-settings button {min-height:32px;padding-inline:10px;background:var(--settings-fill);border:none;}
+#settings-dialog .settings-footer {min-height:57px;padding:12px 18px;border-block-start:1px solid var(--settings-line);}
+#settings-dialog .settings-footer button {
+  flex:none;height:32px;min-width:80px;padding:0 14px;border:0;border-radius:7px;background:var(--settings-fill);
+  color:var(--ink);font:540 12.5px/1.35 var(--ui-font);
+}
+#settings-dialog .settings-footer #appearance-reset {margin:0;border:0;box-shadow:none;background:transparent;color:var(--muted);padding-inline:7px;}
+#settings-dialog .settings-footer button:not(:disabled):hover {background:var(--hover);color:var(--ink);}
+#settings-dialog .settings-footer #settings-ok {background:var(--accent);color:var(--on-accent);}
+#settings-dialog .settings-footer #settings-ok:enabled:hover {filter:brightness(1.05);}
+#settings-status {flex:1;font-size:12px;color:var(--muted);}
+@media (max-width:900px),(max-height:595px) {
+  #settings-dialog[open] {width:calc(100vw - 24px);height:calc(100dvh - 24px);--side-width:212px;--page-pad:20px;}
+  #settings-dialog .settings-trail {min-height:54px;}
+  #settings-dialog .settings-scroll h3 {margin-block:17px 9px;}
+  #settings-dialog .settings-footer {padding:10px 14px;}
+}
+@media (max-width:765px){
+  #settings-dialog[open] {--side-width:186px;--appearance-label:102px;--page-pad:15px;}
+  #settings-dialog #settings-tree button {font-size:12px;padding-inline-start:24px;}
+  #settings-dialog #settings-location :is(span,i) {display:none;}
+  #settings-dialog .appearance-row {gap:7px;}
+  .scheme-output {display:none;}
+  .theme-preview {grid-template-columns:1fr;}
+  #settings-dialog .appearance-row:has(.appearance-font-controls) {grid-template-columns:1fr;margin-block-end:12px;}
+}
+@media (max-width:610px){
+  #settings-dialog[open] {--side-width:151px;--page-pad:12px;--appearance-label:83px;grid-template-rows:42px minmax(0,1fr) auto;}
+  #settings-dialog .settings-search {margin:8px;}
+  #settings-dialog .settings-search span {display:none;}
+  #settings-dialog .appearance-row,#settings-dialog #custom-palette {grid-template-columns:minmax(0,1fr);margin-block-end:10px;}
+  #settings-dialog .appearance-font-controls {grid-template-columns:1fr;}
+  #settings-dialog .appearance-size {justify-self:start;}
+  #settings-dialog .settings-footer {gap:5px;padding:8px;min-height:49px;}
+  #settings-dialog .settings-footer button {min-width:54px;padding-inline:9px;}
+  #settings-dialog #settings-status:not(:empty) {position:absolute;inset:auto 0 48px;padding:5px 12px;background:var(--surface);}
+  #settings-dialog .appearance-type-proof {grid-template-columns:1fr;padding:12px;}
+  #settings-dialog .settings-trail button {width:21px;}
+}
+@media (forced-colors:active){
+  #settings-dialog #settings-tree button[aria-current],#settings-dialog .settings-search:focus-within {outline:1px solid Highlight;}
+  #settings-tree button[data-modified]::after {background:Highlight;forced-color-adjust:none;}
+  #settings-dialog .settings-footer button {border:1px solid ButtonText;}
+}

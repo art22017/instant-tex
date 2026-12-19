@@ -40,8 +40,15 @@ try{
   });
   assert.equal(bar.next,'it-view-toggle');assert.equal(bar.last,'it-window-actions');
   assert.equal(bar.order,'it-primary-tools');
-  const [r,g,b]=bar.fill.match(/\d+/g).map(Number);
-  assert.ok(r===g&&g===b,'PDF action should be neutral');
+  assert.equal(bar.fill,'rgba(0, 0, 0, 0)');
+  assert.equal(await $('#it-brand-mark + #it-app-menus').count(),1);
+  const centers=await page.evaluate(()=>['#it-brand-mark img','#tool-strip [data-tool=project] svg','#tool-strip [data-tool=settings] svg'].map(s=>{
+    const r=document.querySelector(s).getBoundingClientRect();return r.left+r.width/2;
+  }));
+  assert.ok(Math.max(...centers)-Math.min(...centers)<.25,'logo and tool buttons must share the same center line');
+  assert.equal(await $('#it-typeset .lucide-build').count(),1);
+  assert.equal(await $('#it-typeset').textContent(),'');
+  assert.equal(await $('#it-output-view-label svg').count(),1);
   await $('#export-toggle').focus();await press('Tab');assert.ok(await $('#it-view-toggle').evaluate(el=>el===document.activeElement));
   await press('Tab');assert.ok(await $('#it-window-minimize').evaluate(el=>el===document.activeElement));
   await $('#it-file-toggle').click();await $('[data-menu-open=tools]').hover();
@@ -54,6 +61,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#it-output-zoom-value').textContent==='125%');
   await press('Escape');
   await $('#tool-strip [data-tool=settings]').click();
+  await $('[data-settings-page=fonts]').click();
   const fonts=$('#editor-font+.utility-choice-trigger');
   const y=(await $('#preview-font+.utility-choice-trigger').boundingBox()).y;
   await fonts.click();await press('c');
@@ -61,9 +69,10 @@ try{
   assert.equal((await $('#preview-font+.utility-choice-trigger').boundingBox()).y,y);
   await press('Enter');assert.equal(await $('#editor-font').inputValue(),'classic');
   await fonts.click();await press('Escape');
-  assert.equal(await $('#appearance-options').isVisible(),true);await press('Escape');
+  assert.equal(await $('#settings-dialog').isVisible(),true);await press('Escape');
+  assert.equal(await $('#editor-font').inputValue(),'jetbrains','Escape rolls back font preview');
   await $('#it-typeset').click();await $('#build-advice .build-action').click();
-  await $('#compiler-settings-dialog[open]').waitFor();await press('Escape');
+  await $('#settings-dialog[open] #settings-compiler').waitFor();await press('Escape');
   await $('#it-typeset').focus();await press('F5');await $('#build-advice').waitFor();await press('Escape');
   assert.equal(await $('#output-live-tab').getAttribute('aria-selected'),'true');
   await editor.focus();await press('Control+a');

@@ -32,7 +32,7 @@ export function previewSelection(range){
   return{type:'preview',text,html};
 }
 
-export function initAI({api,$,getCurrent,toast,workReview}){
+export function initAI({api,$,getCurrent,toast,workReview,preferences}){
   let chats=[],active=null,anchor=null,position=null,origin=null,mode='ask',job=null,frame=0,showingHistory=false;
   const ranges=new WeakMap(),proposals=new Map(),scroll=initChatScroll($('ai-answer'));
   const codex=initCodexUI({$,api,onChange:()=>render()});
@@ -40,7 +40,8 @@ export function initAI({api,$,getCurrent,toast,workReview}){
   const form=$('ai-form'),answer=$('ai-answer'),answerTools=panel.querySelector('.ai-answer-tools');
   const modes=heading.querySelector('.ai-modes');
   const gear=$('ai-settings'),currentModel=$('ai-current-model'),scopeLabel=$('ai-scope');
-  gear.setAttribute('aria-controls','codex-settings');
+  gear.setAttribute('aria-controls','settings-dialog');
+  gear.setAttribute('aria-haspopup','dialog');
   let settingsOpen=false;
   answer.tabIndex=-1;answer.setAttribute('role','region');answer.setAttribute('aria-label','Chat transcript');
   const loaded=Promise.resolve(api?.loadChats()).then(value=>{
@@ -106,7 +107,7 @@ export function initAI({api,$,getCurrent,toast,workReview}){
     if(compact)settingsOpen=false;
     const expanded=(compact||settingsOpen)&&!showingHistory;
     codex.setExpanded(expanded);
-    gear.setAttribute('aria-expanded',String(expanded));
+    gear.setAttribute('aria-expanded',String(!$('settings-chatgpt').hidden));
     $('ai-context').hidden=expanded||showingHistory||!connected;
     answer.hidden=showingHistory||compact;
     answerTools.hidden=answer.hidden||(!active?.turns.length&&!$('ai-status').textContent);
@@ -344,7 +345,32 @@ export function initAI({api,$,getCurrent,toast,workReview}){
     settingsOpen=show;updateComposer();locate();
     if(show){if(!codex.focus())gear.focus();}else focusEntry();
   }
-  gear.onclick=()=>showSettings(!settingsOpen);
+  // The dialog and the quick model picker share one live connection.
+  const connection=$('codex-settings');
+  let session,model;
+  const snapshotModel=()=>{session=codex.session;model=codex.model;};
+  preferences.register({
+    pages:['chatgpt'],
+    begin:snapshotModel,
+    enter(){
+      if(settingsOpen)showSettings(false);
+      codex.closeChoices();
+      $('settings-account').append(connection);connection.hidden=false;
+      gear.setAttribute('aria-expanded','true');
+      void codex.refresh();
+    },
+    leave(){
+      codex.closeChoices();heading.after(connection);updateComposer();
+    },
+    dirty:()=>!!codex.session&&codex.model!==(session===codex.session?model:''),
+    apply:snapshotModel,
+    end(){
+      const previous=session===codex.session?model:'';
+      if(previous!==codex.model)codex.restoreModel(previous);
+    },
+  });
+  $('codex-model').addEventListener('change',preferences.refresh);
+  gear.onclick=()=>preferences.open('chatgpt',()=>{if(!panel.hidden)focusEntry();});
   currentModel.onclick=()=>showSettings(true);
   $('ai-selection').ontoggle=()=>{if(!panel.hidden)locate();};
   document.addEventListener('keydown',e=>{

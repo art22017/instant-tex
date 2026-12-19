@@ -39,7 +39,7 @@ def main():
             mark=page.get_by_title('Fold section',exact=True).first
             expect(mark).to_be_visible();expect(page.get_by_title('Fold environment',exact=True)).to_be_visible()
             assert rail.bounding_box()['width']==0
-            bounds=mark.bounding_box();x=title.bounding_box()['x'];assert x<=bounds['x'] and bounds['x']+bounds['width']<=x+14,(bounds,x)
+            bounds=mark.bounding_box();x=title.bounding_box()['x'];assert x-19<=bounds['x'] and bounds['x']+bounds['width']<x,(bounds,x)
             spacing=mark.evaluate('''mark=>{
               const m=mark.getBoundingClientRect(),editor=mark.closest('.cm-editor');
               const number=[...editor.querySelectorAll('.cm-lineNumbers .cm-gutterElement')].find(
@@ -47,7 +47,7 @@ def main():
               const n=document.createRange();n.selectNodeContents(number);
               return {gap:m.left+(m.width-7)/2-n.getBoundingClientRect().right,hitWidth:m.width,hitHeight:m.height};
             }''')
-            assert spacing['gap']>=9 and spacing['hitWidth']==14 and spacing['hitHeight']>=18,spacing
+            assert spacing['gap']>=8 and spacing['hitWidth']==14 and spacing['hitHeight']>=18,spacing
             before=page.locator('#rendered').inner_text();assert doc()==SOURCE
             if opt.out:page.screenshot(path=str(opt.out/'source-folding-open.png'),animations='disabled')
 

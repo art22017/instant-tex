@@ -180,7 +180,7 @@ export function serializedSaver(write, onError) {
     const next = normalizeAppearance(value), mine = ++revision;
     tail = tail.then(async () => {
       if (mine !== revision) return;
-      try { await write(next); } catch (error) { onError?.(error); }
+      try { await write(next); return true; } catch (error) { onError?.(error); return false; }
     });
     return tail;
   };

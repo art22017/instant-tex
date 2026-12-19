@@ -180,7 +180,7 @@ export function mountProjectNavigator({workspace,api,getDocument,getTabs,activat
   });
   document.addEventListener('keydown',e=>{
     if(e.key!=='Escape'||e.defaultPrevented||!overlay()||panel.contains(e.target))return;
-    if(document.querySelector('dialog[open],.it-shell-menu:not([hidden]),#appearance-options:not([hidden]),#ai-panel:not([hidden]),#selection-ai:not([hidden]),.cm-tooltip-autocomplete'))return;
+    if(document.querySelector('dialog[open],.it-shell-menu:not([hidden]),#ai-panel:not([hidden]),#selection-ai:not([hidden]),.cm-tooltip-autocomplete'))return;
     const opener=document.getElementById('it-file-toggle');
     if(!workspace.contains(e.target)&&e.target!==opener)return;
     if(e.target===opener)leaveTo=opener;

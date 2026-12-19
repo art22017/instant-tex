@@ -1,8 +1,8 @@
 /* Compact workbench tools share state with the application menu. */
+:root {--it-tool-column:46px;}
 #tool-strip {
-  flex:0 0 46px;display:flex;flex-direction:column;align-items:center;gap:6px;
-  padding:12px 0 10px;background:color-mix(in srgb,var(--code) 55%,var(--surface));
-  border-inline-end:1px solid var(--hairline);min-height:0;
+  flex:0 0 var(--it-tool-column);display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:12px 0 10px;background:var(--code);min-height:0;
 }
 #tool-strip button {
   position:relative;flex:none;width:33px;height:33px;border-radius:8px;
@@ -10,12 +10,10 @@
 }
 #tool-strip button svg {stroke-width:1.75;}
 #tool-strip button:is(:hover,:focus-visible) {background:var(--control-fill);color:var(--ink);}
-#tool-strip button[aria-pressed=true] {background:var(--selected);color:var(--accent);}
-#tool-strip button[aria-pressed=true]::before {
-  content:'';position:absolute;inset:7px auto 7px -6px;width:2px;background:var(--accent);border-radius:1px;
-}
+#tool-strip button[aria-pressed=true] {background:var(--accent);color:var(--on-accent);}
+@media (forced-colors:active) {#tool-strip button[aria-pressed=true] {outline:2px solid Highlight;}}
 #tool-strip button[data-tool=assistant] {margin-block-start:auto;}
-body:has(#it-primary-tools[data-build-error]) #tool-strip button[data-tool=problems] {color:var(--panel-problem-error);}
+body:has(#it-primary-tools[data-build-error]) #tool-strip button[data-tool=problems]:not([aria-pressed=true]) {color:var(--panel-problem-error);}
 body:has(.preview-only) #tool-strip {display:none;}
 .tool-hint {
   z-index:101;position:fixed;pointer-events:none;border:1px solid var(--hairline);

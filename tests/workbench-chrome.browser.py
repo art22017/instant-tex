@@ -53,10 +53,11 @@ async def run():
           await p.locator('.it-compact-frame').wait_for()
           for selector in ('#it-window-minimize','#it-window-maximize','#it-window-maximize','#it-window-close'):await p.locator(selector).click()
           assert await p.evaluate('__wCalls')==['min','max','max','close']
-          coords=await p.evaluate("""()=>['#it-file-toggle','#it-brand-mark','#document-tabs','#tab-new','#it-view-toggle','#it-output-slot','#it-primary-tools','#it-window-actions'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,r.left,r.right,r.top,r.bottom]})""")
+          coords=await p.evaluate("""()=>['#it-brand-mark','#it-file-toggle','#document-tabs','#tab-new','#it-output-slot','#it-primary-tools','#it-view-toggle','#it-window-actions'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,r.left,r.right,r.top,r.bottom]})""")
           assert all(a[2]<=b[1]+1 for a,b in zip(coords,coords[1:])) and coords[-1][2]<=width+.5,coords
           assert all(0<=r[3]<r[4]<=box['header'] for r in coords),coords
-          assert coords[-1][1]-coords[-2][2]>=6 and coords[-2][1]-coords[-3][2]<14,coords
+          # Compact chrome tightens the gap before the native window controls.
+          assert coords[-1][1]-coords[-2][2]>=(4 if width<=640 else 6) and coords[-2][1]-coords[-3][2]<14,coords
           assert await p.locator('#it-output-slot #output-live-tab').count()==1
           assert not await p.locator('#workspace .output-tabs').count()
           await p.mouse.move(width//2,height-10)
@@ -96,7 +97,7 @@ async def run():
             await hamburger.click();await menu.locator('[data-menu-open=tools]').click();row=workspace.locator('#problems-toggle' if tool=='problems' else '#tool-'+tool);assert await row.is_visible()
             await row.click();await p.locator(selector).wait_for();assert await menu.evaluate('e=>e.hidden&&e.inert')
             await p.keyboard.press('Escape');await p.locator(selector).wait_for(state='hidden')
-          await p.locator('#it-file-toggle').click();await p.locator('[data-shell-command="appearance-toggle"]').click();await p.locator('#appearance-options').wait_for()
+          await p.locator('#it-file-toggle').click();await p.locator('[data-shell-command="appearance-toggle"]').click();await p.locator('#settings-dialog').wait_for()
           assert await p.locator('#it-file-menu').evaluate('e=>e.hidden&&e.inert');await p.keyboard.press('Escape')
           assert await p.locator('#it-file-toggle').evaluate('n=>document.activeElement===n')
           if dest:
@@ -113,7 +114,7 @@ async def run():
           # a job, a package download, or a call to a model.
           await p.locator('#it-typeset').click();assert await p.locator('#compile-dialog[open]').count()==0
           await p.locator('#export-toggle').click();assert await p.locator('#export-options').is_visible();await p.locator('#compile-open').click();await p.locator('#compile-dialog[open]').wait_for();await p.keyboard.press('Escape')
-          await p.locator('#it-file-toggle').click();await p.locator('[data-shell-command="autocomplete-toggle"]').click();await p.locator('#autocomplete-dialog[open]').wait_for();await p.keyboard.press('Escape')
+          await p.locator('#it-file-toggle').click();await p.locator('[data-shell-command="appearance-toggle"]').click();await p.locator('[data-settings-page="suggestions"]').click();await p.locator('#settings-suggestions').wait_for();await p.keyboard.press('Escape')
           await p.locator('#it-file-toggle').click();await menu.locator('[data-menu-open=tools]').click();await p.locator('[data-shell-command="ai-toggle"]').click();await p.locator('#ai-panel').wait_for();await p.keyboard.press('Escape');await p.locator('#ai-panel').wait_for(state='hidden')
           await p.locator('#it-file-toggle').click();await menu.locator('[data-menu-open=navigate]').click();await p.locator('[data-shell-command="source-content-jump"]').click();assert await p.locator('.cm-content').evaluate('e=>e===document.activeElement')
           await p.keyboard.press('Control+Shift+f');await p.locator('#workspace.preview-only').wait_for();assert await p.locator('#preview-scroll').evaluate('e=>e===document.activeElement');await p.keyboard.press('Escape');assert 'preview-only' not in (await p.locator('#workspace').get_attribute('class') or '')

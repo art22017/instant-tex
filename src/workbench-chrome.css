@@ -129,11 +129,6 @@ header.it-shell #it-primary-tools #it-typeset {
 }
 header.it-shell #it-typeset .it-compile-glyph {display:inline-flex;flex:none;inline-size:15px;block-size:15px;}
 header.it-shell #it-typeset svg {width:100%;height:100%;color:currentColor;}
-header.it-shell #it-typeset .it-compile-label {white-space:nowrap;}
-/* Actual text metrics, not visual translation: both label line boxes and
-   their shaped font baselines centre on their respective button targets. */
-header.toolbar.it-shell #it-output-tools #it-output-view-label,
-header.toolbar.it-shell #it-primary-tools .it-compile-label {font:var(--it-action-type);letter-spacing:0;}
 @keyframes it-compiling {to {transform:rotate(1turn);}}
 @media (prefers-reduced-motion:no-preference) {
   :root:not([data-motion=reduced]) header.it-shell #it-typeset[aria-busy=true] svg {animation:it-compiling 1.15s linear infinite;}
@@ -216,7 +211,6 @@ body:has(.it-shell) #workspace {
   /* Compact web surfaces can be narrower than the 800px native app. Keep
      both output modes and all actions, trade only the Compile text for its
      named icon, and leave the document name and close within the rail. */
-  header.it-shell #it-typeset .it-compile-label {display:none;}
   header.it-shell #it-primary-tools #it-typeset {inline-size:27px;padding-inline:0;}
   header.it-shell #it-primary-tools {margin-inline-start:0;}
   header.it-shell #it-view-toggle {inline-size:30px;margin-inline:0;}

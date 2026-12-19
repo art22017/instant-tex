@@ -1,8 +1,6 @@
-/* The seam is continuous. A tactile row of three dots reads as a handle,
-   not a caret or a piece of a nearby moving scrollbar. The divider still
-   owns the complete 9 px hit lane, and its paint cannot receive input. */
+/* Keep a fixed 9px hit lane. Only the ink responds to proximity. */
 #workspace #divider {
-  --it-split-seam:color-mix(in srgb,var(--ink) 20%,var(--code));
+  --it-split-seam:var(--ink);
   --it-split-grip:color-mix(in srgb,var(--ink) 64%,var(--code));
   --it-split-fill:var(--code);
   position:relative;flex:0 0 9px;inline-size:9px;background:transparent;
@@ -26,6 +24,17 @@
   background:radial-gradient(circle at 50% 5.5px,var(--it-split-grip) 1px,transparent 1.65px),
     radial-gradient(circle at 50% 10.5px,var(--it-split-grip) 1px,transparent 1.65px),
     radial-gradient(circle at 50% 15.5px,var(--it-split-grip) 1px,transparent 1.65px),var(--it-split-fill);
+}
+@media (forced-colors:none) {
+  #workspace #divider::before {opacity:.06;}
+  #workspace #divider::after {opacity:0;}
+  #workspace #divider[data-near]::before {opacity:.19;}
+  #workspace #divider[data-near]::after {opacity:.65;}
+  #workspace #divider:is(:hover,:focus-visible,[data-resizing])::before,
+  #workspace #divider:is(:hover,:focus-visible,[data-resizing])::after {opacity:1;}
+  #workspace #divider[data-resizing]::before {background:var(--accent);}
+  :root:not([data-motion=reduced]) #workspace #divider::before,
+  :root:not([data-motion=reduced]) #workspace #divider::after {transition:opacity 160ms ease,background-color 160ms ease;}
 }
 #workspace #divider:focus-visible {outline:none;}
 #workspace #divider:focus-visible::after {outline:1px solid var(--utility-focus,var(--ink));outline-offset:1px;}

@@ -98,7 +98,7 @@ export function localAutocomplete({api,toast}){
     }
     destroy(){this.disposed=true;cancel();}
   }),EditorView.domEventHandlers({blur:()=>{clear();return false;},compositionstart:()=>{clear();return false;},compositionend:()=>{schedule();return false;}})];
-  let lastStatus, lengthEdited=false, lengthHint='',savingConfig=null,startRequested=false,statusRequest=0;
+  let lastStatus, draft=false, lengthHint='',startRequested=false,statusRequest=0;
   const put=(id,text)=>{const node=$(id);if(node.textContent!==text)node.textContent=text;};
   const assetsPresent=state=>state?.supported!==false&&
     state?.assetReadiness?.model==='present'&&state.assetReadiness.tokenizer==='present';
@@ -131,7 +131,7 @@ export function localAutocomplete({api,toast}){
   }
   function canStart(){
     return assetsPresent(lastStatus)&&lastStatus.device===$('autocomplete-device').value&&
-      ['off','error'].includes(lastStatus.phase)&&!runningModel(lastStatus)&&(!busy||!!savingConfig);
+      ['off','error'].includes(lastStatus.phase)&&!runningModel(lastStatus)&&!busy&&!draft;
   }
   function paint(state){
     lastStatus=state;
@@ -140,11 +140,13 @@ export function localAutocomplete({api,toast}){
     middleEnabled=!!state.inlineMiddle;
     ready=enabled;
     const loading=state.phase==='starting'||state.phase==='stopping',running=runningModel(state);
-    $('autocomplete-device').value=state.device;
+    if(!draft){
+      $('autocomplete-device').value=state.device;
+      if(document.activeElement!==$('autocomplete-length'))$('autocomplete-length').value=state.maxTokens;
+      $('autocomplete-middle').checked=middleEnabled;
+    }
     setDeviceDisabled(running||busy);
-    if(!lengthEdited&&document.activeElement!==$('autocomplete-length'))$('autocomplete-length').value=state.maxTokens;
     $('autocomplete-length').disabled=loading||busy;
-    $('autocomplete-middle').checked=middleEnabled;
     $('autocomplete-middle').disabled=loading||busy;
     paintSetup(state,running);
     $('autocomplete-device-help').hidden=!enabled;
@@ -186,10 +188,10 @@ export function localAutocomplete({api,toast}){
       $('autocomplete-state').classList.remove('error');
     }
   }
-  async function act(fn,keepStart=false){
+  async function act(fn){
     if(busy)return false;busy=true;ready=false;clear();
     setDeviceDisabled(true);$('autocomplete-length').disabled=true;$('autocomplete-middle').disabled=true;
-    if(!keepStart)$('autocomplete-start').disabled=true;
+    $('autocomplete-start').disabled=true;
     $('autocomplete-stop').disabled=true;
     try{await fn();return true;}catch(error){toast(error.message);return false;}finally{busy=false;await refresh();}
   }
@@ -198,35 +200,44 @@ export function localAutocomplete({api,toast}){
     deviceChoice=mountUtilityChoice($('autocomplete-device'));
     lengthHint=$('autocomplete-length-help').textContent;
     $('autocomplete-toggle').hidden=false;
-    $('autocomplete-toggle').onclick=()=>{$('autocomplete-dialog').showModal();refresh();};
-    $('autocomplete-close').onclick=()=>$('autocomplete-dialog').close();
-    $('autocomplete-dialog').addEventListener('close',()=>{
-      deviceChoice.close();
-      lengthEdited=false;if(lastStatus)$('autocomplete-length').value=lastStatus.maxTokens;
-      checkLength();editor.focus();
+    const {preferences}=options;
+    const value=()=>({device:$('autocomplete-device').value,maxTokens:$('autocomplete-length').valueAsNumber,inlineMiddle:$('autocomplete-middle').checked});
+    const edit=()=>{
+      const next=value();
+      draft=!lastStatus||next.device!==lastStatus.device||next.maxTokens!==lastStatus.maxTokens||next.inlineMiddle!==!!lastStatus.inlineMiddle;
+      $('autocomplete-start').disabled=!checkLength()||!canStart()||startRequested;
+      $('autocomplete-save-hint').hidden=!draft||$('autocomplete-start').hidden;
+      preferences.refresh();
+    };
+    $('autocomplete-toggle').onclick=()=>preferences.open('suggestions');
+    $('autocomplete-device').onchange=edit;
+    $('autocomplete-length').oninput=edit;
+    $('autocomplete-middle').onchange=edit;
+    preferences.register({
+      pages:['suggestions'],
+      enter(){void refresh();},
+      leave(){deviceChoice.close();},
+      dirty:()=>draft,
+      invalid:()=>!checkLength()?'Choose a suggestion length between 8 and 128.':busy?'Model is busy.':'',
+      async apply(){
+        const next=value();
+        if(!await act(async()=>{await api.configureAutocomplete(next);draft=false;}))
+          throw Error('Could not save inline suggestions.');
+        $('autocomplete-save-hint').hidden=true;
+      },
+      end(){
+        draft=false;$('autocomplete-save-hint').hidden=true;
+        if(lastStatus){
+          $('autocomplete-length').value=lastStatus.maxTokens;
+          paint(lastStatus);
+        }
+        checkLength();
+      },
     });
-    $('autocomplete-length').oninput=()=>{
-      lengthEdited=true;$('autocomplete-start').disabled=!checkLength()||!canStart()||startRequested;
-    };
-    const saveConfig=()=>{
-      if(busy||!checkLength())return;
-      const value={device:$('autocomplete-device').value,maxTokens:$('autocomplete-length').valueAsNumber,inlineMiddle:$('autocomplete-middle').checked};
-      // Blur can run in the middle of a Start click. Keep its target alive;
-      // Start will wait for these exact settings rather than use the old ones.
-      const saved=act(async()=>{await api.configureAutocomplete(value);lengthEdited=false;},canStart());
-      savingConfig=saved;saved.then(()=>{if(savingConfig===saved)savingConfig=null;});
-    };
-    $('autocomplete-device').onchange=saveConfig;
-    $('autocomplete-length').onchange=saveConfig;
-    $('autocomplete-middle').onchange=saveConfig;
     $('autocomplete-start').onclick=async()=>{
       if(startRequested||!checkLength()||!canStart())return;
-      if(lengthEdited&&!savingConfig)saveConfig();
-      const saved=savingConfig;
       startRequested=true;$('autocomplete-start').disabled=true;
       try{
-        if(saved&&!await saved)return;
-        if(!canStart()||!$('autocomplete-dialog').open)return;
         ready=false;clear();$('autocomplete-state').textContent='Starting model…';
         setDeviceDisabled(true);
         // Let polling expose progress and Stop while the engine initializes.

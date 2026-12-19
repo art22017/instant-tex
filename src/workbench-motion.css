@@ -23,7 +23,7 @@
 }
 
 @media (prefers-reduced-motion:no-preference) {
-  :root:not([data-motion=reduced]) :is(#appearance-options,#ai-panel,#project-tool-window):not([hidden]) {
+  :root:not([data-motion=reduced]) :is(#ai-panel,#project-tool-window):not([hidden]) {
     animation:it-open-surface var(--it-motion-in) var(--it-motion-ease);
   }
   :root:not([data-motion=reduced]) dialog[open] {
@@ -67,12 +67,12 @@
   }
 }
 :root[data-motion=reduced] {--it-motion-in:0ms;--it-motion-out:0ms;--it-motion-paint:0ms;}
-:root[data-motion=reduced] :is(#appearance-options,#ai-panel,#project-tool-window,dialog,.it-shell-menu,#it-output-actions,#problems-panel,.instant-issue-tip) {
+:root[data-motion=reduced] :is(#ai-panel,#project-tool-window,dialog,.it-shell-menu,#it-output-actions,#problems-panel,.instant-issue-tip) {
   animation:none!important;transition:none!important;
 }
 @media (prefers-reduced-motion:reduce) {
   :root {--it-motion-in:0ms;--it-motion-out:0ms;--it-motion-paint:0ms;}
-  :is(#appearance-options,#ai-panel,#project-tool-window,dialog,.it-shell-menu,#it-output-actions,#problems-panel,.instant-issue-tip) {
+  :is(#ai-panel,#project-tool-window,dialog,.it-shell-menu,#it-output-actions,#problems-panel,.instant-issue-tip) {
     animation:none!important;transition:none!important;
   }
 }

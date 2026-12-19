@@ -21,12 +21,12 @@ const fileItems = [
   ['save','Save','Ctrl+S'], ['save-as','Save as…','Ctrl+Shift+S'],
   ['example','Open an example'],
 ];
-const menuGlyphs = {'appearance-toggle':'appearance','ai-toggle':'assistant','insert-resource':'attachment',
+const menuGlyphs = {'appearance-toggle':'settings','ai-toggle':'assistant','insert-resource':'attachment',
   'source-content-jump':'bodyJump','autocomplete-toggle':'textSuggestion'};
 
 const framePreference = 'instant-tex:window-frame';
 
-export function installWindowChrome({toast = () => {}, beforeClose = async () => {}, setZoom, workspaceLayout, buildLocal, document = globalThis.document} = {}) {
+export function installWindowChrome({toast = () => {}, beforeClose = async () => {}, setZoom, preferences, workspaceLayout, buildLocal, document = globalThis.document} = {}) {
   const win = document.defaultView, $ = id => document.getElementById(id), toolbar = document.querySelector('header.toolbar');
   if (!toolbar || toolbar.classList.contains('it-shell')) return;
   const brand=make(document,'span',{id:'it-brand-mark',role:'img','aria-label':'Instant TeX',title:'Instant TeX'});
@@ -84,7 +84,7 @@ export function installWindowChrome({toast = () => {}, beforeClose = async () =>
     navigation=group('it-navigation-slot','Scrolling');
   viewPanel.append(panels,buildTools,assistants);
   const appMenus=make(document,'div',{id:'it-app-menus'});
-  appMenus.append(trigger);toolbar.prepend(appMenus,brand);
+  appMenus.append(trigger);toolbar.prepend(brand,appMenus);
   function appendCommand(parent,item,resourceKind) {
     const [id,label,keys,description,icon]=item,target=$(id);if(!target)return;
     const cmd=resourceKind?'insert-'+resourceKind:id;
@@ -114,8 +114,7 @@ export function installWindowChrome({toast = () => {}, beforeClose = async () =>
   appendCommand(navigate,['source-content-jump','Go to document body']);
   navigate.append(navigation);
   appendCommand(assistants,['ai-toggle','Ask about the document…',null,'Open ChatGPT for questions about the selection or active document']);
-  appendCommand(settings,['appearance-toggle','Appearance…']);
-  appendCommand(settings,['autocomplete-toggle','Inline suggestions…',null,'Configure local inline suggestions']);
+  appendCommand(settings,['appearance-toggle','Settings…','Ctrl+,']);
   appendCommand(help,['help','Editor guide','F1']);
   home.append(file,divider(),sections,divider(),settings,divider(),help);
   menu.append(home,insert,navigate,viewPanel,preview);
@@ -141,15 +140,15 @@ export function installWindowChrome({toast = () => {}, beforeClose = async () =>
   const exportWrap=$('export-toggle').closest('.export-menu');
   const typeset=make(document,'button',{id:'it-typeset',type:'button','aria-label':'Compile PDF','aria-keyshortcuts':'F5'});
   const glyph=make(document,'span',{class:'it-compile-glyph','aria-hidden':'true'});
-  typeset.append(glyph,make(document,'span',{class:'it-compile-label','aria-hidden':'true'},'Compile PDF'));
-  // The command keeps its name, size and focus. A build result uses the icon
-  // slot and Problems, never turns the action into a status or Save button.
+  typeset.append(glyph);
+  // Keep the action recognizable after a build. Report the result in the PDF
+  // tab, accessible description and diagnostics without replacing the hammer.
   const source=$('compile-open');
   function showCompileState(){
     const busy=source.dataset.pdfBusy||'',here=busy==='here',current=!busy&&source.dataset.pdfState==='ready';
     const failed=!busy&&!current&&primary.hasAttribute('data-build-error');
     const count=Number(primary.dataset.buildErrorCount||0);
-    const icon=here?'refresh':failed?'error':current?'check':'typeset';
+    const icon=here?'refresh':'build';
     if(glyph.dataset.buildGlyph!==icon){glyph.dataset.buildGlyph=icon;glyph.replaceChildren(iconElement(icon,document));}
     typeset.setAttribute('aria-busy',String(here));
     typeset.setAttribute('aria-disabled',String(!!busy));
@@ -216,10 +215,11 @@ export function installWindowChrome({toast = () => {}, beforeClose = async () =>
 
   const system=$('it-use-system-frame'),frameOption=$('appearance-frame-option');
   let compact=false, changing=false, max=false, fullscreen=false, query=0, frame=0, closing=false;
+  let frameDraft=false;
   function render() {
     toolbar.classList.toggle('it-compact-frame',compact);
     controls.hidden=!compact || fullscreen; resize.hidden=!compact || max || fullscreen;
-    if(system)system.checked=!compact;
+    if(system&&!frameDraft)system.checked=!compact;
     const name=max?'Restore window':'Maximize window';
     buttons.maximize.title=name; buttons.maximize.setAttribute('aria-label',name);
     const icon=max?'windowRestore':'windowMaximize';
@@ -257,10 +257,21 @@ export function installWindowChrome({toast = () => {}, beforeClose = async () =>
     try {await native[method](...args);if(method==='toggleMaximize') await state();}
     catch {toast('Window control unavailable. Switching to the system window frame.');await change(false,{remember:false});}
   }
-  system?.addEventListener('change',()=>{
-    if(changing){system.checked=!compact;return;}
-    void change(!system.checked);
-  });
+  if(system&&preferences){
+    system.onchange=()=>{frameDraft=system.checked===compact;preferences.refresh();};
+    preferences.register({
+      pages:['window'],
+      begin(){frameDraft=false;system.checked=!compact;},
+      dirty:()=>frameDraft,
+      async apply(){
+        const want=!system.checked;
+        await change(want);
+        if(compact!==want)throw Error('Could not change the window frame.');
+        frameDraft=false;
+      },
+      end(){frameDraft=false;system.checked=!compact;},
+    });
+  }
   buttons.minimize.onclick=()=>action('minimize');
   buttons.maximize.onclick=()=>action('toggleMaximize');
   buttons.close.onclick=async()=>{

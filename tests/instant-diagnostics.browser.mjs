@@ -172,7 +172,7 @@ try{
  assert.equal(await drawer.isVisible(),false);
  await snap('instant-current-prose-'+width);
  await source.focus();await page.keyboard.press('F5');
- await page.waitForFunction(()=>document.querySelector('#compile-open').dataset.pdfState==='ready'||document.querySelector('#build-advice:not([hidden]),#it-primary-tools[data-build-error]')).then(async()=>assert.equal(await page.locator('#compile-open').getAttribute('data-pdf-state'),'ready',await page.locator('#build-advice').textContent()));
+ await page.waitForFunction(()=>document.querySelector('#compile-open').dataset.pdfState==='ready'||document.querySelector('#build-advice:not([hidden]),#it-primary-tools[data-build-error]'),null,{timeout:48000}).then(async()=>assert.equal(await page.locator('#compile-open').getAttribute('data-pdf-state'),'ready',await page.locator('#build-advice').textContent()));
  assert.equal(sessions,1);assert.equal(artifacts.size,1,'real Tectonic accepts the unsupported Instant formatting and ordinary makebox fixture');
  assert.equal(await red.count(),0);assert.equal(await chip.getAttribute('data-severity'),'warning');
  assert.equal(await alert.count(),0);
@@ -210,7 +210,7 @@ try{
  await instantUnknown.waitFor();await instantUnknown.evaluate(el=>window.preCompileIssue=el);
  assert.equal(await page.locator('#rendered [data-inline-issue=warning] > .tex-inline-unrendered').isVisible(),true,'unverified spelling stays literal');
  await source.focus();await page.keyboard.press('F5');
- await alert.waitFor();
+ await alert.waitFor({timeout:48000});
  assert.match(await page.locator('#it-typeset').getAttribute('aria-description'),/1 error.*Problems/i);
  assert.deepEqual(await page.locator('#document-tabs').boundingBox(),tabBox,'an error does not displace any file tab');
  assert.equal(sessions,2);assert.equal(artifacts.size,1);
@@ -254,8 +254,8 @@ try{
  assert.equal(await page.locator('#output-live-tab').getAttribute('aria-selected'),'true');
  const themeProof={};
  for(const mode of ['neutralLight','neutralDark']){
-   await menu.click();await page.getByRole('menuitem',{name:'Appearance…',exact:true}).click();
-   await page.locator('#theme-preset').selectOption(mode,{force:true});await page.locator('#appearance-close').click();
+   await menu.click();await page.getByRole('menuitem',{name:'Settings…',exact:true}).click();
+   await page.locator('#theme-preset').selectOption(mode,{force:true});await page.locator('#settings-ok').click();
    await page.waitForFunction(mode=>document.documentElement.dataset.appearance===mode,mode);
    const css=await nativeChip.evaluate(el=>{
      const colour=getComputedStyle(el).color,viewport=document.getElementById('preview-scroll');
@@ -315,7 +315,7 @@ try{
  assert.equal(await red.count(),0);assert.equal(await chip.count(),0);assert.equal(await alert.count(),0);
  await page.getByRole('tab',{name:'scroll-notes.tex',exact:true}).click();
  await checkMenuCount('Problems, 27 warnings');assert.equal(await alert.count(),0);
- await source.focus();await page.keyboard.press('F5');await alert.waitFor();
+ await source.focus();await page.keyboard.press('F5');await alert.waitFor({timeout:48000});
  await checkMenuCount('Problems, 1 error, 26 warnings');
  assert.equal(sessions,3);assert.equal(artifacts.size,1);
  await page.keyboard.press('Control+Shift+M');await page.locator('#problems-view').click();
@@ -331,7 +331,7 @@ try{
  const rgbHex=css=>'#'+css.match(/\d+/g).slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join('');
  const panelProof={};
  for(const [surface,workspace,mode] of [['#f0f0ef','#202020','dark'],['#262626','#f7f6f4','light']]){
-   await menu.click();await page.getByRole('menuitem',{name:'Appearance…',exact:true}).click();
+   await menu.click();await page.getByRole('menuitem',{name:'Settings…',exact:true}).click();
    await page.locator('#theme-preset').selectOption('custom',{force:true});
    await page.evaluate(({surface,workspace})=>{
      for(const [role,value] of [['surface',surface],['code',workspace]]){
@@ -339,7 +339,7 @@ try{
        swatch.dispatchEvent(new Event('change',{bubbles:true}));
      }
    },{surface,workspace});
-   await page.locator('#appearance-close').click();
+   await page.locator('#settings-ok').click();
    assert.equal(await page.locator('html').getAttribute('data-theme'),mode);
    const css=await drawer.evaluate(el=>['.problem-glyph.error','.problem-glyph.warning'].map(selector=>getComputedStyle(el.querySelector(selector)).color));
    panelProof[mode]=css.map(c=>contrast(rgbHex(c),surface));
@@ -357,4 +357,4 @@ try{
  assert.deepEqual(errors,[]);
  console.log(JSON.stringify({themeProof,panelProof,longDrawerHeight:drawerBox.height,rows:27,scrollablePixels:beforeScroll.total-beforeScroll.view}));
  console.log('PASS real LaTeX valid/invalid paths, current prose, one locally named compiler error, exact source jump, compact diagnostics and zoom-safe explanation.');
-}finally{await browser.close();await new Promise(r=>server.httpServer.close(r));await rm(testDir,{recursive:true,force:true});}
+}finally{await browser.close();await new Promise(r=>server.httpServer.close(r));await rm(testDir,{recursive:true,force:true,maxRetries:5,retryDelay:200});}

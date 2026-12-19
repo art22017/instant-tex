@@ -61,10 +61,11 @@ try {
   const origin='http://127.0.0.1:'+server.address().port;
   const initial = async () => { await page.goto(origin);await page.locator('#rendered .katex').first().waitFor();
     await page.locator('.tab-label').filter({hasText:'пример.tex'}).waitFor(); await page.evaluate(() => document.fonts.ready); };
-  const open = async () => { if (!(await page.locator('#appearance-options').isVisible())) {
+  const open = async () => { if (!(await page.locator('#settings-dialog').isVisible())) {
     await page.locator('#it-file-toggle').click();await page.locator('[data-shell-command="appearance-toggle"]').click();
   } };
-  const category = async name=>{const target=page.locator('#appearance-options').getByRole('tab',{name,exact:true});if(await target.isVisible())await target.click();};
+  const category=name=>page.locator('[data-settings-page="'+name+'"]').click();
+  const apply=async()=>{await page.click('#settings-apply');await page.locator('#settings-apply:disabled').waitFor();};
   const set = (id,value) => page.selectOption('#'+id,value,{force:true});
   const scheme = page.getByRole('combobox',{name:'Color scheme',exact:true});
   const rootData = prop => page.locator('html').getAttribute('data-'+prop);
@@ -94,10 +95,10 @@ try {
   assert.equal(await rootData('pdf-paper'),null);
   const firstPreferences=await page.evaluate(()=>localStorage.getItem('fixture-appearance'));
   await open();
-  assert.ok(await page.locator('#appearance-options').isVisible());
+  assert.ok(await page.locator('#settings-dialog').isVisible());
   assert.equal(await page.locator('#theme-preset option').count(),12);
   assert.equal(await page.locator('#instant-appearance, #appearance-pdf-glare, [data-palette=page]').count(),0);
-  assert.equal(await page.locator('#appearance-heading').evaluate(e=>e===document.activeElement),true);
+  assert.equal(await page.locator('#settings-filter').evaluate(e=>e===document.activeElement),true);
   assert.equal(await page.locator('#theme-preset').isVisible(),false);
   await scheme.focus();await page.keyboard.press('ArrowDown');
   await page.getByRole('listbox',{name:'Color scheme',exact:true}).waitFor();
@@ -105,13 +106,12 @@ try {
   assert.equal(await rootData('appearance'),'system','an arrow on the closed picker does not choose a theme');
   assert.equal(await page.evaluate(()=>localStorage.getItem('fixture-appearance')),firstPreferences);
   await page.keyboard.press('Escape');
-  assert.equal(await page.locator('#appearance-options').isVisible(),true,'first Escape closes only the choice list');
+  assert.equal(await page.locator('#settings-dialog').isVisible(),true,'first Escape closes only the choice list');
   await scheme.click();
   await page.getByRole('option',{name:'Dark',exact:true}).click();
-  assert.equal(await scheme.getAttribute('aria-expanded'),'true','pointer changes support direct side-by-side comparison');
-  await scheme.press('Escape');
+  assert.equal(await scheme.getAttribute('aria-expanded'),'false');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('fixture-appearance')),firstPreferences,'theme preview stays local until Apply');
   assert.equal(await rootData('appearance'),'neutralDark','committing the actual option applies it');
-  assert.equal(await page.locator('#appearance-material').getAttribute('open'),null);
   assert.equal(await page.locator('#appearance-frost').isVisible(),false);
   assert.equal(await page.locator('.appearance-typesample').count(),0);
   for (const theme of ['neutralLight','light','amber','ocean','lavender','neutralDark','dark','graphite','midnight','plum']) {
@@ -119,13 +119,14 @@ try {
     assert.equal(await rootData('theme'),['neutralDark','dark','midnight','graphite','plum'].includes(theme)?'dark':'light');
     await assertSameDesk();
   }
+  await apply();
   assert.equal(await value('instantAppearance'),undefined);
   assert.equal(await value('softenPdf'),undefined);
-  await set('theme-preset','midnight');await set('editor-font','classic');await set('preview-font','sans');
+  await set('theme-preset','midnight');await category('fonts');await set('editor-font','classic');await set('preview-font','sans');
   assert.match(await cssVar('.cm-scroller','font-family'),/Courier/);
   assert.match(await cssVar('#paper','font-family'),/system-ui/);
   assert.equal(await formula(),formulaBase);
-  await category('Type');await page.locator('#editor-size').fill('23');await page.locator('#editor-size').press('Tab');
+  await page.locator('#editor-size').fill('23');await page.locator('#editor-size').press('Tab');
   await page.locator('#preview-size').fill('27');await page.locator('#preview-size').press('Tab');
   assert.equal(await cssVar('.cm-editor','font-size'),'23px');assert.equal(await cssVar('#paper','font-size'),'27px');
   const plusSource=page.getByRole('button',{name:'Increase Source font size',exact:true});
@@ -138,20 +139,18 @@ try {
   await minusInstant.click();assert.equal(await cssVar('#paper','font-size'),'27px');
   await page.locator('#editor-size').press('ArrowUp');assert.equal(await cssVar('.cm-editor','font-size'),'24px');
   await page.locator('#editor-size').press('ArrowDown');await page.locator('#editor-size').press('Tab');
-  assert.equal(await value('editorSize'),23);assert.equal(await value('previewSize'),27);
+  await apply();assert.equal(await value('editorSize'),23);assert.equal(await value('previewSize'),27);
   await page.locator('#editor-size').fill('40');await page.locator('#editor-size').press('Tab');
   assert.equal(await plusSource.getAttribute('aria-disabled'),'true');
-  await plusSource.press('Enter');assert.equal(await value('editorSize'),40);
-  await minusSource.click();assert.equal(await value('editorSize'),39);
+  await plusSource.press('Enter');await apply();assert.equal(await value('editorSize'),40);
+  await minusSource.click();await apply();assert.equal(await value('editorSize'),39);
   await page.locator('#editor-size').fill('23');await page.locator('#editor-size').press('Tab');
   assert.ok(Math.abs((await plusSource.boundingBox()).width-24)<1);
-  await category('Window');const disclosure=page.locator('#appearance-material summary'), chevron=disclosure.locator('svg.lucide-chevron');
-  const beforeDisclosure=await page.evaluate(()=>localStorage.getItem('fixture-appearance'));
-  assert.equal(await chevron.evaluate(el=>getComputedStyle(el).transform),'none');
-  await disclosure.press('Enter');assert.ok(await page.locator('#appearance-frost').isVisible());
-  assert.notEqual(await chevron.evaluate(el=>getComputedStyle(el).transform),'none');
-  assert.equal(await page.evaluate(()=>localStorage.getItem('fixture-appearance')),beforeDisclosure);
-  for (const [selector,v] of [['#editor-weight',480],['#appearance-grain',0],['#appearance-frost',0]]) await change(selector,v);
+  await change('#editor-weight',480);
+  const beforeWindow=await page.evaluate(()=>localStorage.getItem('fixture-appearance'));
+  await category('window');assert.ok(await page.locator('#appearance-frost').isVisible());
+  assert.equal(await page.evaluate(()=>localStorage.getItem('fixture-appearance')),beforeWindow);
+  await change('#appearance-grain',0);await change('#appearance-frost',0);
   const glass = () => page.locator('#it-workbench-glass').evaluate(node => {
     const optics=getComputedStyle(node.firstElementChild), grain=getComputedStyle(node,'::after');
     const layers=[getComputedStyle(node),getComputedStyle(node,'::before'),optics,grain];
@@ -165,8 +164,7 @@ try {
   const frosted=await glass();
   assert.ok(frosted.active&&frosted.visible);assert.match(frosted.blur,/^blur\(45px\)$/);
   assert.ok(frosted.grain>0&&frosted.grain<1,'grain must not block the actual backdrop');
-  await page.locator('#appearance-material summary').click();
-  await category('Display');await set('theme-preset','custom');await change('[data-palette=accent]','#a5dbba');
+  await category('appearance');await set('theme-preset','custom');await change('[data-palette=accent]','#a5dbba');
   await set('theme-preset','amber');await set('theme-preset','custom');
   assert.equal(await page.locator('[data-palette=accent]').inputValue(),'#a5dbba');
   await change('[data-palette=code]','#232323');
@@ -180,10 +178,10 @@ try {
   const verifySafe=async paper=>{
     await assertSameDesk();
     const desk=asHex(await cssVar('#preview-scroll','background-color'));
-    const panel=asHex(await cssVar('#appearance-options','background-color'));
+    const panel=asHex(await cssVar('#settings-dialog','background-color'));
     assert.equal(desk,paper);assert.equal(panel,'#f0f0ef');
     assert.ok(contrast(asHex(await cssVar('.cm-content','color')),desk)>=4.5);
-    assert.ok(contrast(asHex(await cssVar('#appearance-options label[for="theme-preset"]','color')),panel)>=4.5);
+    assert.ok(contrast(asHex(await cssVar('#settings-dialog label[for="theme-preset"]','color')),panel)>=4.5);
     const field=asHex(await scheme.evaluate(el=>getComputedStyle(el).backgroundColor));
     assert.ok(contrast(asHex(await scheme.evaluate(el=>getComputedStyle(el).color)),field)>=4.5);
     const caption=await page.evaluate(()=>window.lastAppearanceCaption);
@@ -191,13 +189,13 @@ try {
     assert.equal(await page.locator('[data-palette=ink]').inputValue(),ink,'fallback never re-paints requested input value');
     assert.equal(await page.locator('[data-palette=accent]').inputValue(),'#a5dbba');
     assert.equal(await page.locator('#appearance-contrast').isVisible(),true);
-    const raw=await value('customPalette');
+    await apply();const raw=await value('customPalette');
     assert.equal(raw.code,paper);assert.equal(raw.ink,ink);assert.equal(raw.accent,'#a5dbba');
   };
   await change('[data-palette=code]','#eeedeb');await verifySafe('#eeedeb');
   await change('[data-palette=code]',code);await verifySafe(code);
   assert.equal(await value('theme'),'custom');
-  await page.locator('#appearance-close').click();
+  await page.locator('#settings-ok').click();
   assert.equal(await page.locator('#it-file-toggle').evaluate(e=>e===document.activeElement),true);
   await page.locator('.tab-label').filter({hasText:'второй.tex'}).click();
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
@@ -215,7 +213,6 @@ try {
   assert.equal(await page.locator('#preview-font').inputValue(),'sans');
   assert.equal(await page.locator('#editor-size').inputValue(),'23');assert.equal(await page.locator('#editor-weight').inputValue(),'480');
   assert.equal(await page.locator('#appearance-grain').inputValue(),'100');
-  assert.equal(await page.locator('#appearance-material').getAttribute('open'),null,'material starts collapsed after reopening the app');
   assert.equal(await page.locator('#zoom-label').textContent(),'110%');
   await assertSameDesk();
   await set('theme-preset','system');
@@ -223,31 +220,26 @@ try {
   await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark' && document.documentElement.dataset.motion==='reduced');
   await page.emulateMedia({colorScheme:'light',reducedMotion:'no-preference'});
   await page.waitForFunction(()=>document.documentElement.dataset.theme==='light' && document.documentElement.dataset.motion==='normal');
-  await set('appearance-motion','reduced');assert.equal(await rootData('motion'),'reduced');
+  await category('window');await set('appearance-motion','reduced');assert.equal(await rootData('motion'),'reduced');
   assert.equal(await cssVar(':root','--motion-ms'),'0ms');
-  // The trigger, not a now-hidden field or document.body, receives focus
-  // after F1 is opened from within the appearance popover.
-  for (const [width,height] of [[800,600],[1280,800],[1440,900]]) {
+  await page.click('#settings-ok');
+  for(const [width,height] of [[800,600],[1280,800],[1440,900]]){
     await page.setViewportSize({width,height});await open();await scheme.focus();
-    await page.keyboard.press('F1');
-    await page.getByRole('dialog',{name:'Editor guide'}).waitFor();
-    assert.equal(await page.locator('#appearance-options').isVisible(),false);
+    await page.keyboard.press('F1');await page.keyboard.press('Control+n');
+    assert.equal(await page.locator('dialog[open]').count(),1);
+    assert.ok(await page.locator('#settings-dialog').isVisible(),'settings owns modal shortcuts');
     await page.keyboard.press('Escape');
-    assert.equal(await page.locator('#it-file-toggle').evaluate(e=>e===document.activeElement),true,'F1/Escape focus at '+width);
+    assert.equal(await page.locator('#it-file-toggle').evaluate(e=>e===document.activeElement),true,'Escape focus at '+width);
   }
-  await open();await scheme.focus();await page.keyboard.press('Control+n');
-  await page.getByRole('dialog',{name:'New document'}).waitFor();
-  await page.keyboard.press('Escape');
-  assert.equal(await page.locator('#it-file-toggle').evaluate(e=>e===document.activeElement),true);
   await page.locator('#it-file-toggle').click();await page.locator('#it-file-menu').waitFor({state:'visible'});
   await page.keyboard.press('F1');await page.getByRole('dialog',{name:'Editor guide'}).waitFor();
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#it-file-toggle').evaluate(e=>e===document.activeElement),true);
   await open();await set('theme-preset','custom');
   for (const [width,height] of [[1440,900],[800,600],[390,410]]) {
-    await page.setViewportSize({width,height});const rect=await page.locator('#appearance-options').boundingBox();
+    await page.setViewportSize({width,height});const rect=await page.locator('#settings-dialog').boundingBox();
     assert.ok(rect.x >= 0 && rect.x+rect.width <= width && rect.y >= 0 && rect.y+rect.height <= height+1,JSON.stringify({width,height,rect}));
-    const hasOverflow=await page.locator('#appearance-options').evaluate(el=>el.scrollWidth>el.clientWidth+1);
+    const hasOverflow=await page.locator('#settings-dialog').evaluate(el=>el.scrollWidth>el.clientWidth+1);
     assert.equal(hasOverflow,false,'horizontal clipping at '+width);
   }
   await page.setViewportSize({width:1280,height:800});await set('theme-preset','midnight');
@@ -257,33 +249,30 @@ try {
     for (const theme of ['light','midnight','custom']) {
       await set('theme-preset',theme);
       const violations=await page.evaluate(async()=>{
-        const r=await window.axe.run(document.querySelector('#appearance-options'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});
+        const r=await window.axe.run(document.querySelector('#settings-dialog'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});
         return r.violations.map(x=>({id:x.id,impact:x.impact,targets:x.nodes.map(n=>n.target)}));
       });
       assert.deepEqual(violations,[],theme+' appearance panel axe');axeRuns++;
     }
   }
   await page.locator('#appearance-reset').click();
-  assert.equal(await rootData('appearance'),'system');assert.equal(await page.locator('#editor-size').inputValue(),'14');
+  assert.equal(await rootData('appearance'),'system');
+  assert.equal(await page.locator('#editor-size').inputValue(),'23','Reset page leaves fonts alone');
+  await category('fonts');await page.click('#appearance-reset');assert.equal(await page.locator('#editor-size').inputValue(),'14');
+  await category('instant');await page.click('#appearance-reset');
   assert.equal(await page.locator('#zoom-label').textContent(),'100%');assert.equal(await value('customPalette').then(x=>x.accent),'#a5dbba');
   await page.keyboard.press('Escape');
-  assert.equal(await page.locator('#appearance-options').isVisible(),false);
+  assert.equal(await page.locator('#settings-dialog').isVisible(),false);
   assert.equal(await page.locator('#it-file-toggle').evaluate(e=>e===document.activeElement),true);
   await open();
-  // A non-modal dock leaves the live source usable, rather than treating
-  // a click on the document as a click outside a floating popover.
-  const exposed=page.locator('.cm-line').first(),box=await exposed.boundingBox();
-  await exposed.click({position:{x:box.width-8,y:box.height/2}});
-  assert.equal(await page.locator('#appearance-options').isVisible(),true);
-  await category('Window');await page.locator('#appearance-material summary').focus();await page.keyboard.press('Tab');
-  assert.equal(await page.locator('#appearance-reset').evaluate(e=>e===document.activeElement),true);await page.keyboard.press('Tab');
-  assert.equal(await page.locator('#appearance-options').isVisible(),false,'Tab exits after the collapsed disclosure');
-  assert.notEqual(await page.evaluate(()=>document.activeElement?.tagName),'BODY');
-  await open();await category('Window');await page.locator('#appearance-material summary').press('Enter');
-  await page.locator('#appearance-grain').focus();await page.keyboard.press('Tab');
-  assert.equal(await page.locator('#appearance-reset').evaluate(e=>e===document.activeElement),true);await page.keyboard.press('Tab');
-  assert.equal(await page.locator('#appearance-options').isVisible(),false,'Tab exits after the last expanded range');
-  assert.notEqual(await page.evaluate(()=>document.activeElement?.tagName),'BODY');
+  assert.equal(await page.locator('#editor-size').inputValue(),'23','cancel rolls back changes on all pages');
+  assert.equal(await page.locator('#zoom-label').textContent(),'110%');
+  await category('window');await page.locator('#appearance-grain').focus();
+  for(let i=0;i<5;i++){
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator('#settings-dialog').evaluate(el=>el.contains(document.activeElement)),true);
+  }
+  await page.keyboard.press('Escape');
   if (axePath) {
     await page.locator('#tab-new').click();await page.locator('#template-dialog').waitFor({state:'visible'});
     const violations=await page.evaluate(async()=>{

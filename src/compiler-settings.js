@@ -1,5 +1,4 @@
 import './compiler-settings.css';
-import {icon} from './icons.js';
 
 const engineNames={tectonic:'Tectonic',xelatex:'XeLaTeX',lualatex:'LuaLaTeX',pdflatex:'pdfLaTeX'};
 const known=kind=>Object.hasOwn(engineNames,kind);
@@ -16,17 +15,12 @@ const defaultInvoke=runNative&&((command,value=null)=>runNative('dispatch',{comm
 
 // Only this dialog holds the pending selection. Reading the available tools,
 // browsing, and cancelling neither start a build nor change the saved engine.
-export function mountCompilerSettings({trigger,invoke=defaultInvoke}){
+export function mountCompilerSettings({trigger,preferences,invoke=defaultInvoke}){
   if(!trigger||!invoke)return;
   const doc=trigger.ownerDocument;
-  const dialog=doc.createElement('dialog');
-  dialog.id='compiler-settings-dialog';
-  dialog.className='editor-reference-dialog';
-  dialog.setAttribute('aria-labelledby','compiler-settings-title');
-  dialog.innerHTML=
-    '<header class="dialog-heading"><h2 id="compiler-settings-title" tabindex="-1">Compiler settings</h2>'+
-      '<button class="compiler-settings-close" type="button" aria-label="Close compiler settings" title="Close (Esc)">'+icon('close')+'</button></header>'+
-    '<div class="reference-dialog-content compiler-settings-content">'+
+  const dialog=doc.getElementById('settings-dialog'),page=doc.getElementById('settings-compiler');
+  page.innerHTML=
+    '<div class="compiler-settings-content">'+
       '<p class="compiler-settings-intro">For PDF builds. Instant preview stays unchanged.</p>'+
       '<p class="compiler-settings-current" hidden><span></span><strong></strong><span></span></p>'+
       '<p class="compiler-settings-selection-note" hidden></p>'+
@@ -43,15 +37,12 @@ export function mountCompilerSettings({trigger,invoke=defaultInvoke}){
       '</div>'+
       '<p class="compiler-settings-status" tabindex="-1" role="status" hidden></p>'+
       '<button class="compiler-settings-retry" data-ui-action="secondary" type="button" hidden>Check again</button>'+
-    '</div>'+
-    '<footer class="compiler-settings-footer"><button class="compiler-settings-cancel" data-ui-action="ghost" type="button">Cancel</button>'+
-      '<button class="compiler-settings-apply" data-ui-action="primary" type="button" disabled>Apply</button></footer>';
-  const get=selector=>dialog.querySelector(selector);
-  const title=get('h2'),close=get('.compiler-settings-close'),cancel=get('.compiler-settings-cancel'),
-    apply=get('.compiler-settings-apply'),retry=get('.compiler-settings-retry'),browse=get('.compiler-settings-browse'),
+    '</div>';
+  const get=selector=>page.querySelector(selector);
+  const retry=get('.compiler-settings-retry'),browse=get('.compiler-settings-browse'),
     config=get('.compiler-settings-config'),current=get('.compiler-settings-current'),scope=get('.compiler-settings-scope'),
     path=get('#compiler-settings-path'),pathNote=get('#compiler-settings-path-note span'),detectedPath=get('#compiler-settings-path-note code'),
-    useDetected=get('.compiler-settings-detected'),notice=get('.compiler-settings-status'),content=get('.compiler-settings-content'),
+    useDetected=get('.compiler-settings-detected'),notice=get('.compiler-settings-status'),
     selectionNote=get('.compiler-settings-selection-note'),items=new Map();
   for(const [kind,name] of Object.entries(engineNames)){
     const row=doc.createElement('label'),radio=doc.createElement('input'),label=doc.createElement('span'),presence=doc.createElement('small');
@@ -72,9 +63,8 @@ export function mountCompilerSettings({trigger,invoke=defaultInvoke}){
       message('');paint();
     });
   }
-  doc.body.append(dialog);
   trigger.hidden=false;
-  let saved=null,choice='tectonic',drafts=new Map(),busy='',epoch=0,returnTo=null,afterClose=null;
+  let saved=null,choice='tectonic',drafts=new Map(),busy='',epoch=0,valid=false;
   function message(text,error=false){
     notice.hidden=!text;notice.toggleAttribute('data-error',error);notice.textContent=text;
   }
@@ -102,8 +92,7 @@ export function mountCompilerSettings({trigger,invoke=defaultInvoke}){
     config.hidden=!saved;current.hidden=!saved||repair();
     selectionNote.hidden=!repair();
     selectionNote.textContent=repair()?saved.selectionError:'';
-    close.disabled=cancel.disabled=busy==='saving';
-    if(!saved){apply.disabled=true;return;}
+    if(!saved){valid=false;preferences.refresh();return;}
     const {result,changed,detection,row}=pending(),active=rowFor(saved.selected.kind),blocked=!supported(row);
     const activeAvailable=supported(active)&&active?.available;
     current.querySelector('strong').textContent=engineNames[saved.selected.kind];
@@ -122,7 +111,7 @@ export function mountCompilerSettings({trigger,invoke=defaultInvoke}){
     }
     path.disabled=browse.disabled=!!busy||blocked;
     useDetected.hidden=blocked||!result.path||!detection.available;useDetected.disabled=!!busy||blocked;
-    const valid=!blocked&&(result.path?absolute(result.path,window.instant?.platform):detection.available);
+    valid=!blocked&&(result.path?absolute(result.path,window.instant?.platform):detection.available);
     path.setAttribute('aria-invalid',String(!blocked&&!!result.path&&!valid));
     pathNote.textContent=blocked?'Choose an available compiler above.':result.path?
       (!valid?'Enter the executable’s full path on this computer.':!changed?
@@ -134,7 +123,7 @@ export function mountCompilerSettings({trigger,invoke=defaultInvoke}){
     scope.hidden=blocked;
     scope.textContent=choice==='tectonic'?'Package downloads still require confirmation per build.':
       'For trusted documents only. Uses packages installed on this computer.';
-    apply.disabled=!!busy||!changed||!valid;
+    preferences.refresh();
   }
   function take(result){
     saved=stateOf(result);choice=saved.selected.kind;
@@ -158,28 +147,8 @@ export function mountCompilerSettings({trigger,invoke=defaultInvoke}){
       if(dialog.open&&ticket===epoch){busy='';paint();}
     }
   }
-  function open(resume=null){
-    if(dialog.open||doc.querySelector('dialog[open]'))return;
-    afterClose=resume;returnTo=doc.activeElement;epoch++;saved=null;
-    dialog.showModal();content.scrollTop=0;title.focus({preventScroll:true});
-    void load();
-  }
+  const open=(resume=null)=>preferences.open('compiler',resume);
   trigger.addEventListener('click',()=>open());
-  const dismiss=()=>{if(busy!=='saving')dialog.close();};
-  close.onclick=cancel.onclick=dismiss;
-  dialog.addEventListener('cancel',event=>{
-    event.preventDefault();dismiss();
-  });
-  dialog.addEventListener('close',()=>{
-    epoch++;busy='';
-    const target=returnTo;
-    // Native dialog return normally restores the owner. This covers a
-    // portaled menu which has closed and can no longer receive focus.
-    if(target?.isConnected&&!target.closest('[hidden],[inert]')&&target.getClientRects().length&&
-      (doc.activeElement===doc.body||dialog.contains(doc.activeElement)))target.focus({preventScroll:true});
-    const resume=afterClose;returnTo=null;afterClose=null;
-    resume?.();
-  });
   retry.onclick=()=>void load();
   path.addEventListener('input',()=>{
     if(busy||path.disabled)return;
@@ -203,21 +172,25 @@ export function mountCompilerSettings({trigger,invoke=defaultInvoke}){
       if(dialog.open&&ticket===epoch){busy='';paint();path.focus({preventScroll:true});}
     }
   };
-  apply.onclick=async()=>{
-    if(apply.disabled||busy||!saved||!supported(rowFor(choice)))return;
-    const ticket=epoch,{result}=pending();
-    busy='saving';message('Applying compiler choice…');paint();notice.focus({preventScroll:true});
-    try{
-      const data=await invoke('tex-engine-select',result);
-      if(!dialog.open||ticket!==epoch)return;
-      take(data);busy='';
-      doc.dispatchEvent(new CustomEvent('instant-compiler-changed',{detail:saved}));
-      dialog.close();
-    }catch(error){
-      if(!dialog.open||ticket!==epoch)return;
-      busy='';message('Compiler was not changed. '+errorText(error),true);paint();
-      notice.scrollIntoView({block:'nearest'});
-    }
-  };
+  preferences.register({
+    pages:['compiler'],
+    enter(){if(!saved&&!busy)void load();},
+    dirty:()=>pending().changed,
+    invalid:()=>busy?'Checking compiler…':!valid?'PDF compiler needs a valid executable.':'',
+    async apply(){
+      const {result}=pending();
+      busy='saving';message('Applying compiler choice…');paint();
+      try{
+        take(await invoke('tex-engine-select',result));
+        message('');
+        doc.dispatchEvent(new CustomEvent('instant-compiler-changed',{detail:saved}));
+      }catch(error){
+        message('Compiler was not changed. '+errorText(error),true);
+        notice.scrollIntoView({block:'nearest'});
+        throw Error('Could not apply the PDF compiler.');
+      }finally{busy='';paint();}
+    },
+    end(){epoch++;busy='';saved=null;drafts.clear();},
+  });
   return open;
 }

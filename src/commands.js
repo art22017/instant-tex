@@ -36,7 +36,7 @@ export function mountCommands({find,closeTab,showTool,goToLine,getFiles}){
     ['read','Show Instant preview','',click('output-live-tab')],
     ['bodyJump','Go to document body','',click('source-content-jump'),'source-content-jump'],
     ['assistant','Ask ChatGPT','',click('ai-toggle')],
-    ['appearance','Appearance…','',click('appearance-toggle')],
+    ['settings','Settings…','Ctrl+,',click('appearance-toggle')],
     ['textSuggestion','Inline suggestions…','',click('autocomplete-toggle'),'autocomplete-toggle'],
     ['example','Open an example','',click('example')],
     ['help','Editor guide','F1',click('help')],
@@ -138,7 +138,7 @@ export function mountCommands({find,closeTab,showTool,goToLine,getFiles}){
   tool('Command palette','commands',()=>show(),'Ctrl+Shift+P');
   tool('ChatGPT','assistant',on=>$(on?'ai-close':'ai-toggle').click(),'','ai-toggle');
   tool('Problems','problems',click('problems-toggle'),'Alt+6','problems-toggle','aria-checked');
-  tool('Appearance','settings',click('appearance-toggle'),'','appearance-toggle');
+  tool('Settings','settings',click('appearance-toggle'),'Ctrl+,','appearance-toggle');
   document.querySelector('main').prepend(rail);
   $('preview-commands').onclick=()=>show();
   document.addEventListener('pointerdown',clearHint,true);

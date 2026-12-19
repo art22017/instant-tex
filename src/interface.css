@@ -55,8 +55,7 @@ button:hover {background:var(--hover)}
 .cm-editor .cm-tooltip {background:var(--surface)!important;color:var(--ink)!important;border-color:var(--border)!important}
 .cm-editor .cm-completionDetail,.cm-editor .cm-completionSection {color:var(--muted)!important}
 .cm-editor .cm-completionMatchedText {color:inherit}
-#export-options,#appearance-options,dialog {background:var(--surface);color:var(--ink);border-color:var(--border)}
-#appearance-options input {background:var(--page);border-color:var(--border);color:var(--ink)}
+#export-options,dialog {background:var(--surface);color:var(--ink);border-color:var(--border)}
 .preview-controls {background:var(--surface);color:var(--muted);border-color:var(--border)}
 .render-status {background:var(--page);color:var(--muted)}
 #preview-scroll {scrollbar-color:var(--border) var(--page)}
@@ -134,7 +133,6 @@ eq {display:inline}eqn {display:block;text-align:center;margin:8px 0;overflow-x:
 .ai-modes button[aria-selected='true'] {background:var(--selected);color:var(--ink)}
 .ai-modes button[aria-selected='true']:disabled {opacity:1}
 .source-panel {position:relative}
-#appearance-options {user-select:none}
 #ai-answer {overflow-anchor:none}
 
 .ai-composer{flex:1;min-width:0;position:relative;background:var(--chat-input);border:1px solid var(--chat-border);border-radius:14px;overflow:hidden}

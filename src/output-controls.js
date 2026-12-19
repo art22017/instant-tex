@@ -1,4 +1,4 @@
-import {createElement,ChevronDown,ChevronLeft,ChevronRight,LocateFixed} from 'lucide';
+import {createElement,ZoomIn,ChevronDown,ChevronLeft,ChevronRight,LocateFixed} from 'lucide';
 import './pdf-quick-actions.css';
 
 import {mountZoomStepper} from './zoom-stepper.js';
@@ -12,10 +12,10 @@ export function mountOutputControls({tabs,liveTab,pdfTab,pdfPaging,pdfActions,pd
   const add=(tag,id)=>{const el=doc.createElement(tag);el.id=id;return el;};
   const tools=add('div','it-output-tools');
   const toggle=add('button','it-output-actions-toggle');toggle.type='button';
-  const viewLabel=add('span','it-output-view-label');viewLabel.textContent='View';
+  const viewLabel=add('span','it-output-view-label');viewLabel.append(createElement(ZoomIn,{width:17,height:17,'aria-hidden':'true',focusable:'false'}));
   const pageValue=add('span','it-output-page-value');pageValue.hidden=true;pageValue.setAttribute('aria-hidden','true');
   const zoomValue=add('span','it-output-zoom-value');zoomValue.textContent='100%';
-  toggle.append(viewLabel,' ',pageValue,' ',zoomValue,createElement(ChevronDown,{width:12,height:12,'aria-hidden':'true',focusable:'false'}));
+  toggle.append(viewLabel,pageValue,zoomValue,createElement(ChevronDown,{width:12,height:12,'aria-hidden':'true',focusable:'false'}));
   toggle.setAttribute('aria-controls','it-output-actions');toggle.setAttribute('aria-expanded','false');
   const popup=add('div','it-output-actions');popup.hidden=true;popup.inert=true;popup.setAttribute('role','group');
   const liveOptions=add('div','it-instant-options'),pdfOptions=add('div','it-pdf-options');pdfOptions.hidden=true;

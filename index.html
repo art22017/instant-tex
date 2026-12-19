@@ -15,7 +15,7 @@
       <button id="compile-download" type="button" data-label="Compile with downloads" aria-label="Compile with downloads" aria-haspopup="dialog" aria-controls="compile-dialog"><span data-icon="cloudDownload"></span>Compile with downloads…</button>
       <button id="export-compiled-pdf" type="button" data-label="Save compiled PDF" hidden><span data-icon="export"></span>Save compiled PDF…</button>
       <button id="compile-open" class="export-pdf-route" type="button" data-label="PDF build details" aria-label="PDF build details" aria-describedby="export-tex-description" aria-haspopup="dialog" aria-controls="compile-dialog"><span data-icon="pdf"></span><span class="export-route-copy"><span>PDF build details…</span><small id="export-tex-description">Engine and build status</small></span></button>
-      <button id="compiler-settings" type="button" data-label="Compiler settings" aria-haspopup="dialog" aria-controls="compiler-settings-dialog" hidden><span data-icon="settings"></span>Compiler settings…</button>
+      <button id="compiler-settings" type="button" data-label="Compiler settings" aria-haspopup="dialog" aria-controls="settings-dialog" hidden><span data-icon="settings"></span>Compiler settings…</button>
     </div>
     <div class="instant-export-group" role="group" aria-labelledby="instant-export-heading" aria-describedby="export-preview-description instant-export-platform">
       <div id="instant-export-heading" class="instant-export-heading">Instant preview</div>
@@ -30,82 +30,7 @@
   <button id="example" data-icon="example" title="Open example" aria-label="Open example"></button>
   <button id="help" data-icon="help" title="Help (F1)" aria-label="Help"></button>
   <div class="appearance-menu">
-    <button id="appearance-toggle" data-icon="settings" title="Appearance" aria-label="Appearance" aria-controls="appearance-options" aria-expanded="false"></button>
-    <section id="appearance-options" aria-labelledby="appearance-heading" hidden>
-      <div class="appearance-heading"><div class="appearance-heading-inner">
-        <h2 id="appearance-heading" tabindex="-1">Appearance</h2>
-        <button id="appearance-close" type="button" data-icon="close" title="Close (Esc)" aria-label="Close appearance settings"></button>
-      </div></div>
-      <div class="appearance-sections" role="tablist" aria-label="Appearance settings"><button id="appearance-tab-display" role="tab" type="button" aria-controls="appearance-page-display" aria-selected="true" tabindex="0">Display</button><button id="appearance-tab-type" role="tab" type="button" aria-controls="appearance-page-type" aria-selected="false" tabindex="-1">Type</button><button id="appearance-tab-window" role="tab" type="button" aria-controls="appearance-page-window" aria-selected="false" tabindex="-1">Window</button></div>
-      <div class="appearance-settings">
-        <section id="appearance-page-display" role="tabpanel" aria-labelledby="appearance-tab-display" class="appearance-view-settings">
-          <h3 id="appearance-section-display" class="appearance-section-heading">Display</h3>
-          <div class="appearance-row appearance-theme-row"><label for="theme-preset">Color scheme</label><select id="theme-preset" title="Workspace colors; exported documents are unchanged">
-            <option value="system">System</option><option value="neutralLight">Light</option><option value="neutralDark">Dark</option>
-            <optgroup label="Accent themes">
-              <option value="amber">Amber light</option><option value="graphite">Amber dark</option>
-              <option value="lavender">Berry light</option><option value="plum">Berry dark</option>
-              <option value="light">Forest light</option><option value="dark">Forest dark</option>
-              <option value="ocean">Ocean light</option><option value="midnight">Ocean dark</option>
-            </optgroup>
-            <option value="custom">Custom</option>
-          </select></div>
-          <div id="custom-palette" hidden>
-            <label class="appearance-row"><span>Panels</span><input type="color" data-palette="surface"></label>
-            <label class="appearance-row"><span>Workspace</span><input type="color" data-palette="code"></label>
-            <label class="appearance-row"><span>Text</span><input type="color" data-palette="ink"></label>
-            <label class="appearance-row"><span>Accent</span><input type="color" data-palette="accent"></label>
-            <small id="appearance-contrast" role="status" hidden>Some colors are adjusted on screen for contrast. Your choices are kept.</small>
-          </div>
-          <div class="appearance-row"><label for="instant-measure">Instant width</label><select id="instant-measure"><option value="reading">Auto</option><option value="print">Print-width guide</option></select></div>
-          <small id="instant-width-note" hidden>Width guide only. See the compiled PDF for actual page breaks.</small>
-        </section>
-        <section id="appearance-page-type" role="tabpanel" aria-labelledby="appearance-tab-type" class="appearance-font-settings" hidden>
-          <h3 id="appearance-section-type" class="appearance-section-heading">Typography</h3>
-          <div class="appearance-row">
-            <label for="editor-font">Source</label>
-            <div class="appearance-font-controls">
-              <select id="editor-font"><option value="jetbrains">JetBrains Mono</option><option value="system">System monospace</option><option value="classic">Courier</option></select>
-              <div class="appearance-size">
-                <button type="button" data-size-step="-1" data-icon="minus" aria-label="Decrease Source font size"></button>
-                <label class="appearance-size-value"><input id="editor-size" type="number" min="9" max="40" step="1" value="14" aria-label="Source font size in pixels"><span aria-hidden="true">px</span></label>
-                <button type="button" data-size-step="1" data-icon="plus" aria-label="Increase Source font size"></button>
-              </div>
-            </div>
-          </div>
-          <div class="appearance-row">
-            <label for="preview-font">Instant</label>
-            <div class="appearance-font-controls">
-              <select id="preview-font" title="Changes on-screen text, not equations or exported PDFs"><option value="cmu">CMU Serif</option><option value="book">Book serif</option><option value="sans">System sans serif</option></select>
-              <div class="appearance-size">
-                <button type="button" data-size-step="-1" data-icon="minus" aria-label="Decrease Instant font size"></button>
-                <label class="appearance-size-value"><input id="preview-size" type="number" min="12" max="40" step="1" value="19" aria-label="Instant font size in pixels"><span aria-hidden="true">px</span></label>
-                <button type="button" data-size-step="1" data-icon="plus" aria-label="Increase Instant font size"></button>
-              </div>
-            </div>
-          </div>
-          <label class="appearance-row" for="editor-weight"><span>Source weight</span><span class="appearance-slider"><input id="editor-weight" type="range" min="400" max="800" step="10" value="400"><output id="editor-weight-label" for="editor-weight">400</output></span></label>
-          <div class="appearance-type-proof" aria-hidden="true" inert>
-            <small id="appearance-proof-origin" class="appearance-proof-heading"></small>
-            <small>Source</small><code id="appearance-proof-source"></code>
-            <small>Instant</small><div id="appearance-proof-render"></div>
-          </div>
-        </section>
-        <section id="appearance-page-window" role="tabpanel" aria-labelledby="appearance-tab-window" class="appearance-window-settings" hidden>
-          <h3 id="appearance-section-window" class="appearance-section-heading">Window</h3>
-          <div class="appearance-row"><label for="appearance-motion">Motion</label><select id="appearance-motion"><option value="system">System setting</option><option value="reduced">Reduce motion</option></select></div>
-          <details id="appearance-material">
-            <summary title="Adjust the frosted title bar">Title bar glass<output id="glass-state" aria-hidden="true"></output><span data-icon="chevron" aria-hidden="true"></span></summary>
-            <label class="appearance-row" for="appearance-frost"><span>Frost</span><span class="appearance-slider"><input id="appearance-frost" type="range" min="0" max="100" step="1" value="52"><output id="appearance-frost-value" for="appearance-frost">52%</output></span></label>
-            <label class="appearance-row" for="appearance-grain"><span>Grain</span><span class="appearance-slider"><input id="appearance-grain" type="range" min="0" max="100" step="1" value="18"><output id="appearance-grain-value" for="appearance-grain">18%</output></span></label>
-          </details>
-          <div class="appearance-row" id="appearance-frame-option" hidden>
-            <label for="it-use-system-frame">System frame</label><input id="it-use-system-frame" type="checkbox" aria-label="Use system window frame" checked>
-          </div>
-        </section>
-      </div>
-      <div class="appearance-footer"><button id="appearance-reset" type="button" title="Reset color scheme, fonts, zoom, and effects; keep your custom palette and window frame" aria-description="Keeps your custom palette and window frame">Restore defaults</button></div>
-    </section>
+    <button id="appearance-toggle" data-icon="settings" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-dialog" aria-expanded="false"></button>
   </div>
   <div id="document-tabs"><div id="document-tab-track"><div id="document-tab-list" role="tablist" aria-label="Open files"></div><div id="document-tab-actions" role="group" aria-label="Close tabs"></div></div></div><button id="tab-new" type="button" data-icon="plus" title="New document (Ctrl+T)" aria-label="New document"></button>
   <button id="autocomplete-toggle" type="button" hidden aria-label="Inline suggestions" title="Local inline suggestions"><span class="autocomplete-symbol" data-icon="localCompletion"></span><span class="autocomplete-label">Autocomplete</span></button>
@@ -148,10 +73,112 @@
 </aside>
 <div id="toast" role="status" hidden></div>
 <div id="save-announcement" class="utility-visually-hidden" role="status"></div>
-<dialog id="autocomplete-dialog" aria-labelledby="autocomplete-heading">
-  <div class="autocomplete-top">
-    <div class="dialog-heading"><h2 id="autocomplete-heading" tabindex="-1" autofocus>Inline suggestions</h2><button id="autocomplete-close" type="button" data-icon="close" aria-label="Close inline suggestions"></button></div>
+<dialog id="settings-dialog" aria-labelledby="settings-heading">
+  <header class="settings-head">
+    <h2 id="settings-heading">Settings</h2>
+    <button id="settings-close" data-icon="close" title="Close (Esc)" aria-label="Close settings"></button>
+  </header>
+  <div class="settings-body">
+    <div class="settings-sidebar">
+      <div class="settings-search">
+        <span data-icon="search"></span>
+        <input id="settings-filter" type="text" spellcheck="false" autocomplete="off" placeholder="Search settings" aria-label="Search settings" aria-controls="settings-tree" autofocus>
+        <button id="settings-clear" aria-label="Clear search" data-icon="close" hidden></button>
+      </div>
+      <nav id="settings-tree" aria-label="Settings categories"></nav>
+      <p role="status" id="settings-empty" hidden>No matching settings</p>
+    </div>
+    <div class="settings-detail">
+      <div class="settings-trail">
+        <h2 id="settings-location" tabindex="-1"><span></span><i data-icon="right"></i><strong></strong></h2>
+        <button id="settings-back" data-icon="back" title="Back (Alt+Left)" aria-label="Back"></button>
+        <button id="settings-forward" data-icon="forward" title="Forward (Alt+Right)" aria-label="Forward"></button>
+      </div>
+      <div class="settings-scroll" role="region" aria-labelledby="settings-location">
+        <section id="settings-appearance" hidden>
+          <h3>Theme</h3>
+          <div class="appearance-row appearance-theme-row"><label for="theme-preset">Color scheme</label><select id="theme-preset" title="Workspace colors; exported documents are unchanged">
+            <option value="system">System</option><option value="neutralLight">Light</option><option value="neutralDark">Dark</option>
+            <optgroup label="Accent themes">
+              <option value="amber">Amber light</option><option value="graphite">Amber dark</option>
+              <option value="lavender">Berry light</option><option value="plum">Berry dark</option>
+              <option value="light">Forest light</option><option value="dark">Forest dark</option>
+              <option value="ocean">Ocean light</option><option value="midnight">Ocean dark</option>
+            </optgroup>
+            <option value="custom">Custom</option>
+          </select></div>
+          <div id="custom-palette" hidden>
+            <label class="appearance-row"><span>Panels</span><input type="color" data-palette="surface"></label>
+            <label class="appearance-row"><span>Workspace</span><input type="color" data-palette="code"></label>
+            <label class="appearance-row"><span>Text</span><input type="color" data-palette="ink"></label>
+            <label class="appearance-row"><span>Accent</span><input type="color" data-palette="accent"></label>
+            <small id="appearance-contrast" role="status" hidden>Some colors are adjusted on screen for contrast. Your choices are kept.</small>
+          </div>
+          <h3>Preview</h3>
+          <div class="theme-preview" aria-hidden="true">
+            <div class="scheme-code"><span>1</span><code><b>\section</b>{Continuity}</code>
+              <span>2</span><code>Let <em>$</em>f(x) = x^<i>2</i><em>$</em>.</code></div>
+            <div class="scheme-output"><strong>1 &nbsp; Continuity</strong><span>Let <i>f</i> (<i>x</i>) = <i>x</i>².</span></div>
+          </div>
+          <p class="settings-note">Color changes affect the editor and Instant preview. Exported PDFs keep their document colors.</p>
+        </section>
+        <section id="settings-window" hidden>
+          <h3>Interface</h3>
+          <div class="appearance-row"><label for="appearance-motion">Motion</label><select id="appearance-motion"><option value="system">System setting</option><option value="reduced">Reduce motion</option></select></div>
+          <h3>Title bar glass</h3>
+            <label class="appearance-row" for="appearance-frost"><span>Frost</span><span class="appearance-slider"><input id="appearance-frost" type="range" min="0" max="100" step="1" value="52"><output id="appearance-frost-value" for="appearance-frost">52%</output></span></label>
+            <label class="appearance-row" for="appearance-grain"><span>Grain</span><span class="appearance-slider"><input id="appearance-grain" type="range" min="0" max="100" step="1" value="18"><output id="appearance-grain-value" for="appearance-grain">18%</output></span></label>
+          <p class="settings-note" id="glass-state"></p>
+          <div class="appearance-row" id="appearance-frame-option" hidden>
+            <label for="it-use-system-frame">System frame</label><input id="it-use-system-frame" type="checkbox" aria-label="Use system window frame" checked>
+          </div>
+        </section>
+        <section id="settings-fonts" hidden>
+          <h3>Text styles</h3>
+          <div class="appearance-row">
+            <label for="editor-font">Source</label>
+            <div class="appearance-font-controls">
+              <select id="editor-font"><option value="jetbrains">JetBrains Mono</option><option value="system">System monospace</option><option value="classic">Courier</option></select>
+              <div class="appearance-size">
+                <button type="button" data-size-step="-1" data-icon="minus" aria-label="Decrease Source font size"></button>
+                <label class="appearance-size-value"><input id="editor-size" type="number" min="9" max="40" step="1" value="14" aria-label="Source font size in pixels"><span aria-hidden="true">px</span></label>
+                <button type="button" data-size-step="1" data-icon="plus" aria-label="Increase Source font size"></button>
+              </div>
+            </div>
+          </div>
+          <div class="appearance-row">
+            <label for="preview-font">Instant</label>
+            <div class="appearance-font-controls">
+              <select id="preview-font" title="Changes on-screen text, not equations or exported PDFs"><option value="cmu">CMU Serif</option><option value="book">Book serif</option><option value="sans">System sans serif</option></select>
+              <div class="appearance-size">
+                <button type="button" data-size-step="-1" data-icon="minus" aria-label="Decrease Instant font size"></button>
+                <label class="appearance-size-value"><input id="preview-size" type="number" min="12" max="40" step="1" value="19" aria-label="Instant font size in pixels"><span aria-hidden="true">px</span></label>
+                <button type="button" data-size-step="1" data-icon="plus" aria-label="Increase Instant font size"></button>
+              </div>
+            </div>
+          </div>
+          <label class="appearance-row" for="editor-weight"><span>Source weight</span><span class="appearance-slider"><input id="editor-weight" type="range" min="400" max="800" step="10" value="400"><output id="editor-weight-label" for="editor-weight">400</output></span></label>
+          <h3>Preview</h3>
+          <div class="appearance-type-proof" aria-hidden="true" inert>
+            <small id="appearance-proof-origin" class="appearance-proof-heading"></small>
+            <small>Source</small><code id="appearance-proof-source"></code>
+            <small>Instant</small><div id="appearance-proof-render"></div>
+          </div>
+        </section>
+        <section id="settings-instant" hidden>
+          <h3>Layout</h3>
+          <div class="appearance-row"><label for="instant-measure">Instant width</label><select id="instant-measure"><option value="reading">Auto</option><option value="print">Print-width guide</option></select></div>
+          <small id="instant-width-note" hidden>Width guide only. See the compiled PDF for actual page breaks.</small>
+          <label class="appearance-row" for="instant-scale"><span>Zoom</span><span class="appearance-slider"><input id="instant-scale" type="range" min="50" max="250" step="1" value="100"><output id="instant-scale-value" for="instant-scale"></output></span></label>
+          <h3>Scrolling</h3>
+          <label class="settings-check"><input id="settings-follow" type="checkbox">Follow editor in Instant</label>
+          <p class="settings-note">Keep the section you’re editing in view as you type or move the cursor.</p>
+        </section>
+        <section id="settings-suggestions" hidden>
+          <h3>Local model</h3>
+          <div class="autocomplete-top">
     <div id="autocomplete-state" role="status">Checking model files…</div>
+    <small id="autocomplete-save-hint" hidden>Apply your changes before starting the model.</small>
     <div class="autocomplete-actions">
       <button id="autocomplete-folder" type="button">Open model folder</button>
       <button id="autocomplete-start" type="button" disabled hidden>Start</button>
@@ -162,7 +189,7 @@
     <p>Optional local AI. LaTeX completion (Ctrl+Space) works without a model.</p>
     <details class="autocomplete-setup" id="autocomplete-setup" hidden><summary>Show required files</summary><p>Qwen2.5-Coder 1.5B Base runs locally. Your text stays on this computer.</p><p id="autocomplete-required-files"></p></details>
     <div id="autocomplete-path"></div>
-    <label class="autocomplete-field" for="autocomplete-device">Device<select id="autocomplete-device"><option value="cpu">CPU</option><option value="gpu">GPU (Vulkan)</option></select></label>
+    <h3>Completion</h3><label class="autocomplete-field" for="autocomplete-device">Device<select id="autocomplete-device"><option value="cpu">CPU</option><option value="gpu">GPU (Vulkan)</option></select></label>
     <small id="autocomplete-device-help" hidden>Stop the model to switch devices.</small>
     <label class="autocomplete-field" for="autocomplete-length">Maximum suggestion length<input id="autocomplete-length" type="number" min="8" max="128" step="1" value="32" required aria-describedby="autocomplete-length-help"></label>
     <small id="autocomplete-length-help" role="status" aria-atomic="true">8–128 tokens; 32 by default.</small>
@@ -170,6 +197,23 @@
     <div id="autocomplete-adapter" role="status"></div><div id="autocomplete-load-time"></div><div id="autocomplete-detail"></div>
     <p class="autocomplete-shortcuts"><span><kbd>Tab</kbd> Accept</span><span><kbd>Esc</kbd> Dismiss</span><span><kbd>Alt + \</kbd> Request</span></p>
   </div>
+        </section>
+        <section id="settings-compiler" hidden></section>
+        <section id="settings-chatgpt" hidden>
+          <h3>Connection</h3>
+          <div id="settings-account"></div>
+          <p class="settings-note">Sign-in and sign-out take effect immediately. Model selection applies to this session.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+  <footer class="settings-footer">
+    <button id="appearance-reset" type="button" title="Restore defaults for this page">Reset page</button>
+    <span id="settings-status" role="status"></span>
+    <button id="settings-ok" data-ui-action="primary">OK</button>
+    <button id="settings-cancel">Cancel</button>
+    <button id="settings-apply" disabled>Apply</button>
+  </footer>
 </dialog>
 <div id="file-sync" hidden><span id="file-sync-message"></span><button id="file-sync-review" type="button">Compare</button></div>
 <dialog id="file-conflicts" aria-labelledby="file-conflicts-heading"><div class="dialog-heading"><h2 id="file-conflicts-heading">File changed on disk</h2><button id="file-conflicts-close" data-icon="close" aria-label="Close comparison"></button></div><p>Non-overlapping changes merge automatically. Choose which version to keep for each conflict, then save to update the file on disk.</p><div id="file-conflict-items"></div><button id="file-conflicts-apply" type="button">Apply choices</button></dialog>

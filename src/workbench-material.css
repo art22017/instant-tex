@@ -35,6 +35,7 @@
 }
 #workspace .cm-editor .cm-gutters {
   background-color:var(--code)!important;border:0!important;
+  border-inline-end:1px solid color-mix(in srgb,var(--ink) 11%,transparent)!important;
   /* CodeMirror gives a soft-wrapped number cell the full logical-line
      height, but the number belongs on the first *visual* baseline. Inherit
      the editor's exact type metrics; shrinking the gutter also shrank its
@@ -42,22 +43,26 @@
   color:var(--muted)!important;font-size:inherit;line-height:inherit;font-variant-numeric:tabular-nums;
 }
 #workspace .cm-lineNumbers .cm-gutterElement {
-  min-inline-size:calc(2.5ch + 14px);padding-inline:6px 8px!important;font-weight:450;
+  /* The fold control occupies the last 14px of the gap before the rule. */
+  min-inline-size:calc(2.5ch + 34px);padding-inline:10px 24px!important;font-weight:400;
 }
-#workspace .cm-lineNumbers .cm-activeLineGutter:not(.cm-pdf-error-line) {color:var(--ink);font-weight:650;}
-#workspace .cm-editor.cm-focused .cm-lineNumbers .cm-activeLineGutter:not(.cm-pdf-error-line) {
-  color:var(--accent);font-weight:700;
+@container (max-width:400px) {
+  #workspace .cm-lineNumbers .cm-gutterElement {
+    min-inline-size:calc(2ch + 27px);padding-inline:5px 22px!important;
+  }
+  #workspace .cm-editor .cm-line {padding-inline-start:calc(9px + var(--it-soft-indent))!important;}
 }
-/* A wrapped source line should not look like a row in a table. Only its
-   number gains emphasis; diagnostic and selection highlights stay intact. */
+#workspace .cm-lineNumbers .cm-activeLineGutter:not(.cm-pdf-error-line) {
+  color:var(--ink);font-weight:500;
+}
 #workspace .cm-editor :is(.cm-activeLine,.cm-activeLineGutter) {background:transparent!important;}
-#workspace .cm-editor.cm-focused .cm-activeLine {
-  background:color-mix(in srgb,var(--ink) 3%,transparent)!important;
+#workspace .cm-editor.cm-focused :is(.cm-activeLine,.cm-activeLineGutter) {
+  background:color-mix(in srgb,var(--ink) 5%,transparent)!important;
 }
 /* Custom token ink is validated against the exact editor matte, sometimes on
    opposite sides of its luminance. Keep that matte; caret and number still
    identify the active row without lowering either token's contrast. */
-:root[data-appearance=custom] #workspace .cm-editor.cm-focused .cm-activeLine {
+:root[data-appearance=custom] #workspace .cm-editor.cm-focused :is(.cm-activeLine,.cm-activeLineGutter) {
   background:transparent!important;
 }
 @media (forced-colors:active) {
@@ -77,14 +82,14 @@ header.it-shell .tab-close:not(:hover):not(:focus-visible) {color:var(--muted);o
    rails over a paragraph. Only overflow draws a thumb; reserve its width so
    the document neither rewraps nor jumps when it starts to scroll. */
 #workspace {
-  --it-scroll-track:var(--desk-scroll-track,var(--code));
+  --it-scroll-track:transparent;
   --it-scroll-thumb:var(--desk-scroll-thumb,var(--muted));
   --it-scroll-hover:var(--desk-scroll-hover,var(--muted));--it-scroll-pressed:var(--desk-scroll-pressed,var(--ink));
 }
 #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader) {
   scrollbar-gutter:stable;
 }
-@media (pointer:fine) and (forced-colors:none) {
+@media (forced-colors:none) {
   @supports selector(::-webkit-scrollbar) {
     #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader) {
       scrollbar-width:auto;scrollbar-color:auto;
@@ -94,19 +99,21 @@ header.it-shell .tab-close:not(:hover):not(:focus-visible) {color:var(--muted);o
     #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader)::-webkit-scrollbar-corner {background:var(--it-scroll-track);}
     #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader)::-webkit-scrollbar-thumb {
       min-height:30px;border:4px solid transparent;border-radius:8px;
-      background:var(--it-scroll-thumb);background-clip:padding-box;
+      background:transparent;background-clip:padding-box;
     }
     /* Focus in the editor is not a scrollbar interaction. The 10px native
        lane stays put; only the ink inside it grows during use. */
-    #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader).it-scrolling::-webkit-scrollbar-thumb,
-    #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader)::-webkit-scrollbar-thumb:hover {
-      background-color:var(--it-scroll-hover);border-width:3px;
+    #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader).it-scrolling::-webkit-scrollbar-thumb {
+      background-color:var(--it-scroll-thumb);border-width:3px;
     }
     #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader)::-webkit-scrollbar-thumb:active {background-color:var(--it-scroll-pressed);border-width:2px;}
   }
   @supports not selector(::-webkit-scrollbar) {
     #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader) {
-      scrollbar-width:auto;scrollbar-color:var(--it-scroll-thumb) var(--it-scroll-track);
+      scrollbar-width:auto;scrollbar-color:transparent transparent;
+    }
+    #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader):is(.it-scrolling,:active) {
+      scrollbar-color:var(--it-scroll-thumb) transparent;
     }
   }
 }

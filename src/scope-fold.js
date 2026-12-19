@@ -123,7 +123,7 @@ export function latexScopeFolding(readIndex) {
       '.cm-tex-scope-fold':{inlineSize:'0',minInlineSize:'0',overflow:'visible'},
       '.cm-tex-scope-fold .cm-gutterElement':{inlineSize:'0',position:'relative'},
       '.it-scope-fold-marker':{
-        position:'absolute',insetInlineStart:'0',insetBlockStart:'0',inlineSize:'14px',
+        position:'absolute',insetInlineStart:'-17px',insetBlockStart:'0',inlineSize:'14px',
         blockSize:'calc(var(--editor-size,14px) * 1.4)',display:'grid',placeItems:'center',
         color:'var(--muted)',cursor:'pointer',
       },

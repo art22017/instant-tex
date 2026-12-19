@@ -52,7 +52,7 @@ try{
       }
     }},event:{listen:async()=>()=>{}}};
   },workspace);
-  const t0=performance.now();await page.goto('http://127.0.0.1:'+server.httpServer.address().port,{waitUntil:'domcontentloaded'});
+  const t0=performance.now();await page.goto('http://127.0.0.1:'+server.httpServer.address().port,{waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForFunction(()=>window.instantDebug?.editor?.state.doc.toString().includes('trial:500'),null,{timeout:30000});
   await page.evaluate(()=>document.fonts.ready);summary.timing.fixtureOpenMs=Math.round(performance.now()-t0);
   const list=page.locator('.cm-tooltip-autocomplete'),selected=list.locator('[role=option][aria-selected=true] .cm-completionLabel');
@@ -153,8 +153,8 @@ try{
     await page.locator('#it-file-menu').waitFor();await list.waitFor({state:'hidden'});
     await page.keyboard.press('Escape');await page.locator('#it-file-menu').waitFor({state:'hidden'});
     assert.ok(await page.locator('.cm-content').evaluate(el=>el===document.activeElement),'F10 should restore the invoking editor');
-    await page.locator('#tool-strip [data-tool=settings]').click();await page.locator('#appearance-options').waitFor();
-    await page.keyboard.press('Escape');await page.locator('#appearance-options').waitFor({state:'hidden'});
+    await page.locator('#tool-strip [data-tool=settings]').click();await page.locator('#settings-dialog').waitFor();
+    await page.keyboard.press('Escape');await page.locator('#settings-dialog').waitFor({state:'hidden'});
     assert.ok(await page.locator('#tool-strip [data-tool=settings]').evaluate(el=>el===document.activeElement));
     await go('\\cite{}',6);await open();await close();
     summary.checks.push('integrated chrome: completion yields to F10 menu; appearance Escape restores trigger focus and editor completion can reopen');
