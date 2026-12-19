@@ -42,6 +42,21 @@ async function expectsSelected(text){
 try{
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!window.instantDebug?.editor,null,{timeout:35000});
+  const type=text=>page.keyboard.type(text);
+  await fixture('A ¦.');
+  await type('$');assert.equal(await contents(),'A $$.');assert.equal(await caret(),3);
+  await type('x$');assert.equal(await contents(),'A $x$.');assert.equal(await caret(),5);
+  await fixture('¦');await type('$$');assert.equal(await contents(),'$$$$');assert.equal(await caret(),2);
+  await page.keyboard.press('Backspace');assert.equal(await contents(),'$$');
+  await page.keyboard.press('Backspace');assert.equal(await contents(),'');
+  await type('$$x$$');assert.equal(await contents(),'$$x$$');assert.equal(await caret(),5);
+  for(const sample of ['\\¦','% ¦','\\verb|¦|','$x¦']){
+    await fixture(sample);await type('$');
+    assert.equal(await contents(),sample.replace('¦','$'));
+  }
+  await fixture('abc¦');await page.keyboard.press('Control+a');await type('$');
+  assert.equal(await contents(),'$abc$');
+  checks.push('Inline and display math, paired deletion, selection wrapping and literal contexts');
   const sample=await fixture(slash`\label{eq:alpha}
 \label{eq:beta}
 См. \eqref{¦}.`);

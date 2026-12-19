@@ -18,7 +18,7 @@ Unicode true
 !define PRODUCT "Instant TeX Preview App Only"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\InstantTeXReviewAppOnly"
 !define WV2 "Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
-Name "${PRODUCT} 1.1.1"
+Name "${PRODUCT} 1.2.0"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\Instant TeX Preview App Only"
 RequestExecutionLevel user
@@ -26,10 +26,10 @@ SetCompressor /SOLID lzma
 SetCompressorDictSize 16
 Icon "${ROOT}/assets/icon.ico"
 UninstallIcon "${ROOT}/assets/icon.ico"
-VIProductVersion 1.1.1.0
+VIProductVersion 1.2.0.0
 VIAddVersionKey "ProductName" "Instant TeX Preview App Only"
-VIAddVersionKey "ProductVersion" "1.1.1"
-VIAddVersionKey "FileVersion" "1.1.1.0"
+VIAddVersionKey "ProductVersion" "1.2.0"
+VIAddVersionKey "FileVersion" "1.2.0.0"
 VIAddVersionKey "FileDescription" "Instant TeX x64 per-user setup"
 VIAddVersionKey "LegalCopyright" "Project authors; see included licenses"
 !insertmacro MUI_PAGE_WELCOME
@@ -90,7 +90,7 @@ Section "Instant TeX (App Only)" Main
  CreateShortcut "$SMPROGRAMS\Instant TeX Preview App Only\Instant TeX Preview App Only.lnk" "$INSTDIR\InstantTeX.exe"
  CreateShortcut "$SMPROGRAMS\Instant TeX Preview App Only\Read me.lnk" "$INSTDIR\INSTALL-APP-ONLY.txt"
  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "Instant TeX Preview App Only (x64)"
- WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "1.1.1"
+ WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "1.2.0"
  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\InstantTeX.exe,0"
  WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'

@@ -1,6 +1,6 @@
 // Lexical completion support, not a TeX interpreter. Only the active buffer and
 // assets explicitly attached to that tab are used; no filesystem, service, or model.
-const lexeme = /\\[A-Za-z@]+\*?|\\[^\r\n]|\$\$|[\\%{}]/g;
+const lexeme = /\\[A-Za-z@]+\*?|\\[^\r\n]|\$\$?|[\\%{}]/g;
 const environmentAt = /[ \t]*\{([A-Za-z][A-Za-z0-9_:@.*-]{0,127})\}/y;
 const blank = /\s/y;
 const simpleKey = /^[^\s\\%{},#[\]\x00-\x1f]{1,256}$/u;
@@ -85,12 +85,13 @@ function declaredCommand(source, word, groups) {
 // One pass over control sequences/braces, then O(1) group lookups per word.
 // Offsets are UTF-16, the same coordinate system as CodeMirror.
 export function indexDocument(source) {
-  const words=[],blocked=[],groups=new Map(),braces=[],environments=[],display=[];
+  const words=[],blocked=[],groups=new Map(),braces=[],environments=[],display=[],inlineDollars=[];
   const labels=new Map(),bibitems=new Map(),argumentsList=[],bibFiles=new Set(),commands=new Map(),declared=new Map(),declaredEnvs=new Set();
   let m;
   lexeme.lastIndex=0;
   while((m=lexeme.exec(source))){
     const token=m[0],from=m.index,to=lexeme.lastIndex;
+    if(token==='$'){inlineDollars.push(from);continue;}
     if(token==='$$'){display.push({name:'$$',toggle:true,to});continue;}
     if(token==='\\['||token==='\\]')display.push({name:'[]',open:token==='\\[',to});
     if(token==='%'){
@@ -173,7 +174,7 @@ export function indexDocument(source) {
   // A reference may contain another command in an optional note. Sort by the
   // actual start of its key, rather than the location of the backslash.
   argumentsList.sort((a,b)=>a.from-b.from);
-  return {source,labels,bibitems,argumentsList,environments,display,commands,declaredEnvs,blocked,bibFiles,words,groups};
+  return {source,labels,bibitems,argumentsList,environments,display,inlineDollars,commands,declaredEnvs,blocked,bibFiles,words,groups};
 }
 
 export function isSuppressed(index,pos) {
