@@ -20,7 +20,7 @@ function transport(){
 }
 export function initCodexUI({$,api,onChange=()=>{},wire=transport()}){
   const panel=$('ai-panel'),settings=document.createElement('section');
-  settings.className='codex-settings';settings.setAttribute('aria-label','ChatGPT connection');
+  settings.id='codex-settings';settings.className='codex-settings';settings.setAttribute('aria-label','ChatGPT connection');
   settings.innerHTML='<div class="codex-status-row"><p class="codex-state" role="status"></p><div class="codex-controls"><button type="button" data-codex="login">Sign in to ChatGPT</button><button type="button" data-codex="cancel-login" hidden>Cancel sign-in</button><button type="button" data-codex="logout" hidden>Sign out</button></div></div><div class="codex-device" hidden><label for="codex-user-code">Device code</label><input id="codex-user-code" aria-label="ChatGPT device code" type="text" readonly autocomplete="off" spellcheck="false"><button type="button" data-codex="open-login">Open OpenAI sign-in page</button><small>auth.openai.com/codex/device</small></div><div class="codex-models" hidden><label for="codex-model">Model</label><select id="codex-model"></select><button type="button" data-codex="models" aria-label="Refresh Codex model list" title="Refresh models"></button></div><p class="codex-note"></p>';
   panel.classList.add('with-codex');
   panel.querySelector('.ai-heading').after(settings);
@@ -111,6 +111,9 @@ export function initCodexUI({$,api,onChange=()=>{},wire=transport()}){
     get canSend(){return state.phase==='ready'&&!!state.session&&!!model.value&&state.modelLoading!==true;},
     get session(){return state.session;},
     get model(){return model.value;},
+    get modelLabel(){return model.selectedOptions[0]?.label||'';},
+    get disclosure(){return disclosure.textContent;},
+    setExpanded(open){if(!open)modelChoice.close();settings.hidden=!open;},
     setScope(selected,editing){selectionOnly=selected;work=editing;render();},
     disable(value){running=value;render();},
     closeChoices(){modelChoice.close();},

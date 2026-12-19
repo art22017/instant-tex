@@ -59,12 +59,19 @@ export function mountAppearance({settings, api, toast, onChange, beforeOpen=()=>
     return swatch;
   };
   const choices=['theme-preset','instant-measure','editor-font','preview-font','appearance-motion'].map(id=>{
-    const select=$(id),choice=mountUtilityChoice(select,id==='theme-preset'?{
+    const select=$(id),fonts=id==='editor-font'?editorFonts:id==='preview-font'?previewFonts:null;
+    const choice=mountUtilityChoice(select,id==='theme-preset'?{
       inline:true,decorateOption:decorateTheme,keepOpenOnPointer:option=>option.value!=='custom',
-    }:{inline:true});
+    }:{
+      listMinWidth:fonts?200:156,
+      decorateOption:fonts?(option,row)=>{row.style.fontFamily=fonts[option.value];}:null,
+    });
     if(select.title)choice.trigger.title=select.title;
     return choice;
   });
+  const selectedSwatch=document.createElement('span');
+  selectedSwatch.className='appearance-swatch';selectedSwatch.setAttribute('aria-hidden','true');
+  choices[0].trigger.prepend(selectedSwatch);
   const sizes=[['editor-size','editorSize'],['preview-size','previewSize']].map(([id,key])=>{
     const field=$(id),min=Number(field.min),max=Number(field.max);
     const steps=Array.from(field.closest('.appearance-size').querySelectorAll('[data-size-step]'),
@@ -154,6 +161,7 @@ export function mountAppearance({settings, api, toast, onChange, beforeOpen=()=>
     for(const {key,min,max,steps} of sizes)for(const {button,delta} of steps)
       button.setAttribute('aria-disabled',String(delta<0?settings[key]<=min:settings[key]>=max));
     for(const choice of choices)choice.sync();
+    selectedSwatch.dataset.scheme=settings.theme;paintSwatch(selectedSwatch,requested);
     const systemSwatch=liveSwatches.get('system'),customSwatch=liveSwatches.get('custom');
     if(systemSwatch)paintSwatch(systemSwatch,palettes[darkQuery.matches?'neutralDark':'neutralLight']);
     if(customSwatch)paintSwatch(customSwatch,custom||Object.keys(settings.customPalette).length?
@@ -210,7 +218,7 @@ export function mountAppearance({settings, api, toast, onChange, beforeOpen=()=>
   let finishingCompanionEscape=false;
   // Interaction with either document is still allowed while the dock is up.
   // Another toolbar surface, native dialog, or menu dismisses it as before.
-  const outside = target => target instanceof Node && !panel.contains(target) && !workspace.contains(target) && !toggle.contains(target);
+  const outside = target => target instanceof Node && !panel.contains(target) && !workspace.contains(target) && !toggle.contains(target) && !target.closest?.('#tool-strip [data-tool=settings]');
   document.addEventListener('pointerdown', event => { if (outside(event.target)) close(); }, true);
   document.addEventListener('focusin', event => {
     if(panel.hidden)return;

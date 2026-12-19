@@ -172,7 +172,7 @@ try{
  assert.equal(await drawer.isVisible(),false);
  await snap('instant-current-prose-'+width);
  await source.focus();await page.keyboard.press('F5');
- await page.waitForFunction(()=>document.querySelector('#compile-open').dataset.pdfState==='ready'||document.querySelector('#workspace-build-notice')?.textContent.startsWith('Build failed')).then(async()=>assert.equal(await page.locator('#compile-open').getAttribute('data-pdf-state'),'ready',await page.locator('.compile-state').innerText()));
+ await page.waitForFunction(()=>document.querySelector('#compile-open').dataset.pdfState==='ready'||document.querySelector('#build-advice:not([hidden]),#it-primary-tools[data-build-error]')).then(async()=>assert.equal(await page.locator('#compile-open').getAttribute('data-pdf-state'),'ready',await page.locator('#build-advice').textContent()));
  assert.equal(sessions,1);assert.equal(artifacts.size,1,'real Tectonic accepts the unsupported Instant formatting and ordinary makebox fixture');
  assert.equal(await red.count(),0);assert.equal(await chip.getAttribute('data-severity'),'warning');
  assert.equal(await alert.count(),0);
@@ -229,6 +229,7 @@ try{
  assert.equal(await page.locator('#rendered [data-inline-issue=error] > .tex-inline-unrendered').isVisible(),false);
  assert.equal(await page.locator('#rendered > .render-block > p').first().innerText(),'Subtract the '+invalid+' exponential envelope from the recently fitted baseline.');
  assert.equal(await missing.evaluate(el=>el.tabIndex),-1);
+ assert.equal(await page.locator('#build-advice').isVisible(),false,'inline errors keep the preview interactive');
  await missing.hover();await tip.waitFor();
  assert.equal(await tip.locator('.instant-issue-reason').innerText(),'Undefined control sequence');
  assert.equal(await tip.locator('code.instant-issue-command').innerText(),invalid);

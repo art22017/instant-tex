@@ -257,6 +257,7 @@ export function initProblems({snapshot,reveal,mark=()=>{},getFocusedSourceLine=(
     // A build result updates state/markers, never editor layout. The drawer
     // opens only from an explicit Problems action.
     paint(true);
+    return {inlineError:rows.some(row=>row.site&&row.severity==='error')};
   }
   function nativeDiagnostic(site){
     if(!site)return null;

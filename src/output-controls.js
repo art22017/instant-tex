@@ -92,7 +92,7 @@ export function mountOutputControls({tabs,liveTab,pdfTab,pdfPaging,pdfActions,pd
     if(area?.width)popup.style.setProperty('--pdf-view-space',Math.max(0,right-left)+'px');
     // Keep an edge under the trigger when possible, but put the PDF utility
     // over the reader's outer edge, never on top of the source editor.
-    const anchor=area?.width?bounds.right-22:bounds.left;
+    const anchor=area?.width?bounds.right-22:bounds.right-popup.offsetWidth;
     popup.style.left=Math.max(left,Math.min(anchor,right-popup.offsetWidth))+'px';
     const top=Math.max(margin,Math.min(bounds.bottom+4,win.innerHeight-margin-popup.offsetHeight));
     popup.style.top=top+'px';

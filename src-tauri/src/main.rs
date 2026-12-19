@@ -77,6 +77,15 @@ async fn dispatch(
     match command.as_str() {
         "finish-close-save" => {
             let id = value["requestId"].as_str().ok_or("Missing close request")?;
+            // Explicit exit without writing. Only the outstanding native close
+            // request may consume this response, and only once.
+            if value["discard"] == true {
+                if !state.close_save.take(id) { return Err("This exit request is no longer active".into()); }
+                state.dirty.store(false, Ordering::SeqCst);
+                state.closing.store(false, Ordering::SeqCst);
+                window.close().map_err(err)?;
+                return Ok(json!(true));
+            }
             let may_close = state.close_save.finish(id, value["saved"] == true, state.dirty.load(Ordering::SeqCst))
                 .ok_or("This exit request is no longer active")?;
             state.closing.store(false, Ordering::SeqCst);
@@ -147,15 +156,6 @@ async fn dispatch(
             *state.file.lock().unwrap() = None;
             Ok(Value::Null)
         }
-        "confirm-replace" => Ok(json!(
-            rfd::AsyncMessageDialog::new()
-                .set_title("Replace draft?")
-                .set_description("The current draft has unsaved changes.")
-                .set_buttons(rfd::MessageButtons::OkCancel)
-                .show()
-                .await
-                == rfd::MessageDialogResult::Ok
-        )),
         "open-text" => {
             let Some(f) = rfd::AsyncFileDialog::new()
                 .add_filter("Documents", &["itex", "tex", "txt", "md"])
@@ -328,33 +328,15 @@ fn main() {
                     }
                     let w = w.clone();
                     tauri::async_runtime::spawn(async move {
-                        match rfd::AsyncMessageDialog::new()
-                            .set_parent(&w)
-                            .set_title("Unsaved changes")
-                            .set_description("Save all edited files before exiting?\nYes saves all changes. No exits without saving. Cancel keeps the editor open.")
-                            .set_buttons(rfd::MessageButtons::YesNoCancel)
-                            .show()
-                            .await
-                        {
-                            rfd::MessageDialogResult::Yes => {
-                                let id = uuid::Uuid::new_v4().to_string();
-                                let state = w.state::<State>();
-                                if state.close_save.reserve(id.clone()) {
-                                    if w.emit("save-request", json!({"requestId":id})).is_ok() {
-                                        // A reloaded/crashed renderer must not permanently trap
-                                        // the OS close button. Expiry never closes or discards.
-                                        tokio::time::sleep(std::time::Duration::from_secs(600)).await;
-                                    }
-                                    if state.close_save.take(&id) { state.closing.store(false, Ordering::SeqCst); }
-                                } else { state.closing.store(false, Ordering::SeqCst); }
+                        let id = uuid::Uuid::new_v4().to_string();
+                        let state = w.state::<State>();
+                        if state.close_save.reserve(id.clone()) {
+                            if w.emit("save-request", json!({"requestId":id,"confirm":true})).is_ok() {
+                                // A disconnected renderer must never discard files or trap Close.
+                                tokio::time::sleep(std::time::Duration::from_secs(600)).await;
                             }
-                            rfd::MessageDialogResult::No => {
-                                w.state::<State>().dirty.store(false, Ordering::SeqCst);
-                                w.state::<State>().closing.store(false, Ordering::SeqCst);
-                                let _ = w.close();
-                            }
-                            _ => { w.state::<State>().closing.store(false, Ordering::SeqCst); }
-                        }
+                            if state.close_save.take(&id) { state.closing.store(false, Ordering::SeqCst); }
+                        } else { state.closing.store(false, Ordering::SeqCst); }
                     });
                 }
             }

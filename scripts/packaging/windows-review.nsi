@@ -129,6 +129,7 @@ Section Uninstall
  Delete "$INSTDIR\notices\WEBVIEW2-SDK-NOTICE.txt"
  Delete "$INSTDIR\notices\Instant-TeX-LICENSE.txt"
  Delete "$INSTDIR\notices\INFR.txt"
+ Delete "$INSTDIR\notices\INTER-LICENSE.txt"
  Delete "$INSTDIR\notices\LUCIDE-LICENSE.txt"
  Delete "$INSTDIR\notices\PDFJS-LICENSE.txt"
  RMDir "$INSTDIR\notices"

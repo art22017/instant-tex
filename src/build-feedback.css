@@ -7,3 +7,21 @@
 #workspace .preview-controls #workspace-build-status[data-kind='failed'] {color:var(--problem-error,#b23e3e)}
 #workspace .preview-controls #workspace-build-status .build-feedback-summary {min-width:0;text-align:start}
 @container desk-preview (max-width:330px){#workspace .preview-controls #workspace-build-status {display:none}}
+
+#build-advice {
+  position:fixed;top:calc(var(--it-title-height) + 2px);z-index:34;
+  width:min(338px,calc(100vw - 16px));max-height:calc(100dvh - 60px);overflow:auto;
+  padding:15px 16px;border:1px solid var(--hairline);border-radius:12px;
+  color:var(--panel-ink);background:var(--panel-surface);box-shadow:var(--utility-shadow);
+  font:460 12.5px/1.5 var(--ui-font);
+}
+#build-advice strong {display:block;padding-right:25px;font-size:13px;font-weight:600;}
+#build-advice p {
+  margin:5px 0 11px;color:var(--panel-muted);overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;
+}
+#build-advice button {border-radius:6px;color:inherit;}
+#build-advice .build-action {width:auto;height:30px;background:var(--panel-hover);padding-inline:10px;font:550 12px var(--ui-font);}
+#build-advice .build-action:hover {background:var(--panel-selected);}
+#build-advice .build-dismiss {position:absolute;top:9px;right:9px;width:27px;height:27px;color:var(--panel-muted);}
+#build-advice .build-dismiss:hover {background:var(--control-fill);}

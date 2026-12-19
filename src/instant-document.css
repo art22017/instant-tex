@@ -12,6 +12,7 @@
   }
   #workspace #preview-scroll > #paper {color:var(--instant-ink);background:transparent;border:0;border-radius:0;box-shadow:none;}
   #workspace #preview-scroll :is(#rendered,#preview-empty) {max-inline-size:min(100%,68ch);}
+  #workspace.preview-only #preview-scroll #rendered {max-inline-size:min(100%,83ch,780px);}
   #workspace #preview-scroll #rendered {line-height:1.55;}
   #workspace #preview-scroll #rendered > .render-block > p {margin-block:.65em;}
   @supports (text-wrap:pretty) {

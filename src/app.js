@@ -1,8 +1,10 @@
 import './bridge.js';
+import {askDecision} from './decision.js';
 import './style.css';
 import './document.css';
 import {ResourceStore,initResources} from './resources.js';
 import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/inter';
 import './interface.css';
 import {installWindowChrome} from './window-chrome.js';
 import './appearance.css';
@@ -18,7 +20,7 @@ import {instantPrintMeasure,authoredPageBreakGuides} from './instant-print-measu
 import {captureInstantViewport,restoreInstantViewport,revealInstantHeading,liveHeadingNumbers,followInstantSource,findInstantMathAnchor} from './instant-viewport.js';
 import {normalizeAppearance,resolvePalette} from './appearance.js';
 import {mountAppearance} from './appearance-panel.js';
-import {EditorState,EditorSelection,Compartment} from '@codemirror/state';
+import {EditorState,EditorSelection,Compartment,Prec} from '@codemirror/state';
 import {EditorView,keymap,lineNumbers,highlightActiveLine,highlightActiveLineGutter,drawSelection} from '@codemirror/view';
 import {defaultKeymap,history,historyKeymap,indentWithTab} from '@codemirror/commands';
 import {syntaxHighlighting,HighlightStyle} from '@codemirror/language';
@@ -51,7 +53,11 @@ import {latexScopeFolding} from './scope-fold.js';
 import {mountLayoutPicker,readLayoutPreference,rememberLayout} from './workspace-layout.js';
 import './utility-ui.css';
 import './completion-popup.css';
+import {sourceSearch,startFind} from './source-search.js';
+import {mountCommands} from './commands.js';
 import './workbench-motion.css';
+import './studio.css';
+import './inspector.css';
 import {settleInk} from './workbench-motion.js';
 
 const $=id=>document.getElementById(id),api=window.instant,resources=new ResourceStore(),renderer=new DraftRenderer({inlineIssueTargets:true,resolveImage:name=>resources.image(name),getBibliography:name=>resources.bibliography(name)});
@@ -104,8 +110,17 @@ const editorExtensions=[
   autocomplete.extension,
   bracketCompletion,preambleFolding,latexScopeFolding(source=>dictionary.index(source)),sourceBuildMarks,
   autocompletion({override:[completionSource(dictionary,()=>resources.assets)],activateOnTyping:true,maxRenderedOptions:100,interactionDelay:0,icons:false,addToOptions:completionOptionAdditions}),completionKeys,
-  keymap.of([{key:'Mod-o',run:()=>{open();return true;}},{key:'Mod-n',run:()=>{newDraft();return true;}},{key:'Mod-t',run:()=>{newDraft();return true;}},{key:'Mod-Shift-f',run:()=>{toggleFocus();return true;}},...defaultKeymap,...historyKeymap,indentWithTab]),
-  editorTheme.of(themeExtension()),
+  // With Caps Lock, Shift+F can report a lowercase key. CodeMirror then
+  // tries the unshifted Find binding first. Handle the layout chord before it.
+  Prec.highest(EditorView.domEventHandlers({keydown(e){
+    if(!e.shiftKey||!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.keyCode===229)return false;
+    const key=e.key.toLowerCase();
+    if(key!=='f'&&!(e.code==='KeyF'&&key==='а'))return false;
+    if(!e.repeat)toggleFocus();
+    return true;
+  }})),
+  keymap.of([{key:'Mod-o',run:()=>{open();return true;}},{key:'Mod-n',run:()=>{newDraft();return true;}},{key:'Mod-t',run:()=>{newDraft();return true;}},...defaultKeymap,...historyKeymap,indentWithTab]),
+  sourceSearch, editorTheme.of(themeExtension()),
   EditorView.contentAttributes.of({'aria-label':'LaTeX source'}),
   EditorView.updateListener.of(update=>{
     if(update.docChanged||(update.focusChanged&&!update.view.hasFocus))sourceCue?.clear();
@@ -139,7 +154,9 @@ const problems=initProblems({snapshot:editingSnapshot,reveal:position=>focusSour
 const openCompilerSettings=mountCompilerSettings({trigger:$('compiler-settings')});
 const compilePane=initCompilePane({openCompilerSettings,notify:toast,isEditorComposing:()=>editor.composing||editor.compositionStarted,
   getSnapshot:editingSnapshot,onBuild:event=>{
-    problems.onBuild(event);if(event.snapshot.id===activeTab?.id)scheduleRender();
+    const markers=problems.onBuild(event);
+    if(event.snapshot.id===activeTab?.id)scheduleRender();
+    return markers;
   },
   ensureOutputVisible:()=>{if($('workspace').classList.contains('writing-only'))setWorkspaceLayout('split');},
   getCursorLine:()=>editor.state.doc.lineAt(editor.state.selection.main.head).number,
@@ -395,6 +412,20 @@ async function saveAllForClose(event){
     // The active document goes first only if it has changes. Never prompt to
     // save a blank clean tab when the unsaved work is in the background.
     const pending=[activeTab,...tabs.filter(t=>t!==activeTab)].filter(t=>t?.dirty);
+    if(event.payload.confirm&&pending.length){
+      const decision=await askDecision({
+        title:'Save changes before exiting?',
+        body:'Unsaved changes stay in workspace recovery until you close their tabs.',
+        files:pending.map(t=>t.name),save:pending.length===1?'Save':'Save all',discard:'Exit without saving',
+      });
+      if(decision==='cancel'||fileSync.blocked||workReview.pending)return;
+      if(decision==='discard'){
+        oldInert=document.body.inert;document.body.inert=true;frozen=true;
+        if(await persistWorkspace()===false)return;
+        await api.finishCloseSave({requestId:id,discard:true});acknowledged=true;
+        return;
+      }
+    }
     for(const tab of pending){
       if(tab!==activeTab)await switchTab(tab,id);
       if(activeTab!==tab || fileSync.blocked || workReview.pending || !await save(false,id))return;
@@ -476,7 +507,18 @@ async function closeTab(tab,{keepActive=false}={}){
   if(navLocked(null)||openingFile||switchingTab)return;
   if(workReview.pending||fileSync.blocked){toast('Finish reviewing the pending changes first');return;}
   const index=tabs.indexOf(tab);if(index<0)return;
-  if(tab.dirty&&!confirm('Close “'+tab.name+'” without saving?'))return;
+  if(tab.dirty){
+    const decision=await askDecision({
+      title:'Save changes to “'+tab.name+'”?',body:'Closing without saving will discard the changes in this tab.',
+      discard:'Don’t save',save:api?'Save':null,
+    });
+    if(decision==='cancel'||navLocked(null)||switchingTab||fileSync.blocked||workReview.pending||tabs[index]!==tab)return;
+    if(decision==='save'){
+      const original=activeTab;
+      if(!await switchTab(tab)||!await save()||tab.dirty)return;
+      if(original!==tab&&!await switchTab(original))return;
+    }
+  }
   let next=tabs[index+1]||tabs[index-1],starter=null;
   if(tab===activeTab){
     // Never remove an active tab if the host refused to switch.
@@ -923,6 +965,14 @@ installWindowChrome({toast,setZoom,workspaceLayout:layoutPicker.element,buildLoc
 compilePane.mountChrome($('it-output-slot'),$('it-preview-zoom'),$('it-build-feedback-slot'));
 projectNavigator.place();
 problems.place();
+$('preview-templates').onclick=newDraft;
+mountCommands({
+  find:replace=>{focusSource();startFind(editor,replace);},
+  goToLine:n=>focusSource(editor.state.doc.line(Math.min(editor.state.doc.lines,Math.max(1,n))).from,true),
+  closeTab:()=>closeTab(activeTab),
+  getFiles:()=>tabs.map(t=>({name:t.name,activate:()=>switchTab(t)})),
+  showTool:tool=>projectNavigator.show(tool,{fromKey:true}),
+});
 const followToggle=document.createElement('button');
 followToggle.id='it-follow-editor';followToggle.type='button';followToggle.tabIndex=-1;
 followToggle.setAttribute('role','menuitemcheckbox');

@@ -63,7 +63,7 @@ try{
  assert.equal(await alert.isVisible(),false,'the healthy button is in View, not in the title bar');
  assert.equal(await page.locator('#workspace-status').count(),0,'no empty full-width footer');
  await page.keyboard.press('Escape');
- assert.equal(await toggle.locator('svg,.problem-count:visible').count(),0,'no severity or count on a clean file');
+ assert.equal(await toggle.locator('.lucide-warning,.lucide-error,.problem-count:visible').count(),0,'no severity or count on a clean file');
  if(shots&&width===900){await mkdir(shots,{recursive:true});await page.screenshot({path:join(shots,'problems-clean-900.png'),animations:'disabled'});}
  await page.getByRole('tab',{name:'residuals.tex',exact:true}).click();
  await page.keyboard.press('Alt+v');
@@ -107,7 +107,7 @@ try{
  await page.locator('#build-output-view').click();assert.match(await page.locator('#build-output').innerText(),/No build output yet/);
  await page.locator('#problems-view').click();await source.focus();await page.keyboard.press('F5');
  await rows.getByText('No problems reported.').waitFor();assert.equal(sessions,2,'simple valid file compiled separately');
- assert.equal(await toggle.locator('svg,.problem-count:visible').count(),0,'successful PDF has no warning icon or vanity number');
+ assert.equal(await toggle.locator('.lucide-warning,.lucide-error,.problem-count:visible').count(),0,'successful PDF has no warning icon or vanity number');
  assert.equal(await alert.isVisible(),false);
  mode='blocked';await source.focus();await page.keyboard.press('F5');
  await rows.getByText('Cannot write to the requested build directory.').waitFor();

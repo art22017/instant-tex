@@ -153,9 +153,9 @@ try{
     await page.locator('#it-file-menu').waitFor();await list.waitFor({state:'hidden'});
     await page.keyboard.press('Escape');await page.locator('#it-file-menu').waitFor({state:'hidden'});
     assert.ok(await page.locator('.cm-content').evaluate(el=>el===document.activeElement),'F10 should restore the invoking editor');
-    await page.locator('#appearance-toggle').click();await page.locator('#appearance-options').waitFor();
+    await page.locator('#tool-strip [data-tool=settings]').click();await page.locator('#appearance-options').waitFor();
     await page.keyboard.press('Escape');await page.locator('#appearance-options').waitFor({state:'hidden'});
-    assert.ok(await page.locator('#appearance-toggle').evaluate(el=>el===document.activeElement));
+    assert.ok(await page.locator('#tool-strip [data-tool=settings]').evaluate(el=>el===document.activeElement));
     await go('\\cite{}',6);await open();await close();
     summary.checks.push('integrated chrome: completion yields to F10 menu; appearance Escape restores trigger focus and editor completion can reopen');
   }

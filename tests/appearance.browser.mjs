@@ -153,7 +153,9 @@ try {
   assert.equal(await page.evaluate(()=>localStorage.getItem('fixture-appearance')),beforeDisclosure);
   for (const [selector,v] of [['#editor-weight',480],['#appearance-grain',0],['#appearance-frost',0]]) await change(selector,v);
   const glass = () => page.locator('#it-workbench-glass').evaluate(node => {
-    const optics=getComputedStyle(node,'::before'), grain=getComputedStyle(node,'::after');
+    const optics=getComputedStyle(node.firstElementChild), grain=getComputedStyle(node,'::after');
+    const layers=[getComputedStyle(node),getComputedStyle(node,'::before'),optics,grain];
+    if(layers.some(layer=>layer.backgroundColor!=='rgba(0, 0, 0, 0)'))throw Error('The glass must not paint a tint.');
     return {active:document.documentElement.classList.contains('it-native-glass'),visible:node.getClientRects().length>0,
       blur:optics.backdropFilter||optics.webkitBackdropFilter,grain:Number(grain.opacity)};
   });
@@ -161,7 +163,7 @@ try {
   assert.ok(!solid.active&&!solid.visible);assert.equal(solid.grain,0);
   await change('#appearance-frost',100);await change('#appearance-grain',100);
   const frosted=await glass();
-  assert.ok(frosted.active&&frosted.visible);assert.match(frosted.blur,/blur\(45px\) saturate\(0\)/);
+  assert.ok(frosted.active&&frosted.visible);assert.match(frosted.blur,/^blur\(45px\)$/);
   assert.ok(frosted.grain>0&&frosted.grain<1,'grain must not block the actual backdrop');
   await page.locator('#appearance-material summary').click();
   await category('Display');await set('theme-preset','custom');await change('[data-palette=accent]','#a5dbba');

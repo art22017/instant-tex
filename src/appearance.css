@@ -1,7 +1,7 @@
 /* Application palettes, type and settings. The neutral glass overlays the actual
    scroll surfaces in workbench-glass.css; the document itself stays unfiltered. */
 :root {
-  --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-font: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --editor-font: "JetBrains Mono Variable", ui-monospace, monospace;
   --editor-weight: 500;
   --preview-font: "CMU Serif", serif;
@@ -146,7 +146,7 @@ body[data-appearance-placement=rail] #appearance-options .appearance-section-hea
 body[data-appearance-placement=rail] #appearance-options [role=region] + [role=region] {
   margin-block-start:17px;padding-block-start:13px;border-block-start:1px solid var(--border);
 }
-#appearance-options .utility-choice:has([aria-expanded=true]) > .utility-choice-trigger {position:sticky;z-index:2;inset-block-start:0;background:var(--surface);}
+
 #appearance-options .appearance-footer {flex:none;padding:2px 7px;border-block-start:1px solid var(--border);}
 #appearance-options .appearance-footer #appearance-reset {
   margin:0;padding:0 7px;height:28px;min-height:28px;color:var(--muted);font:500 11.5px/1.3 var(--ui-font);
@@ -176,10 +176,9 @@ body:not([data-appearance-placement=rail]) #appearance-options[data-wide-heading
 #appearance-options select option,#appearance-options select optgroup {background:var(--surface);color:var(--ink);}
 #appearance-options .utility-choice-trigger {height:var(--utility-control-height,32px);background:var(--surface);}
 #appearance-options .utility-choice-trigger:is(:hover,[aria-expanded=true]) {background:var(--hover);}
-/* These lists expand inside the inspector. A single column matches the
-   actual Up / Down model, and browsing colors never opens over source. */
+/* Keep theme comparison inline. Other lists pop over their trigger without reflow. */
 #appearance-options .utility-choice {display:flex;flex-direction:column;min-width:0;}
-#appearance-options .utility-choice-list {
+#appearance-options .appearance-theme-row .utility-choice-list {
   position:static;inset:auto;inline-size:100%;margin-block:3px;
   max-block-size:none;overflow:visible;
   padding:3px;border-radius:4px;box-shadow:none;
@@ -198,7 +197,7 @@ body:not([data-appearance-placement=rail]) #appearance-options[data-wide-heading
 }
 #appearance-options .appearance-theme-row .utility-choice-trigger[aria-expanded=true]:hover {background:var(--hover);}
 #appearance-options .appearance-theme-row .utility-choice-trigger[aria-expanded=true] svg {transform:rotate(180deg);}
-#appearance-options .appearance-theme-row .utility-choice-trigger[aria-expanded=true] .utility-choice-value {
+#appearance-options .appearance-theme-row .utility-choice-trigger[aria-expanded=true] :is(.utility-choice-value,.appearance-swatch) {
   position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
 }
 #appearance-options .appearance-theme-row .utility-choice-list {
@@ -283,15 +282,15 @@ body:not([data-appearance-placement=rail]) #appearance-options:has(.appearance-t
 #appearance-options .appearance-slider input {
   display:block;width:100%;height:26px;margin:0;padding:0;border:0;border-radius:4px;
   accent-color:var(--accent);cursor:pointer;background:transparent;
-  --appearance-track:color-mix(in srgb,var(--muted) 68%,var(--surface));
+  --appearance-track:color-mix(in srgb,var(--muted) 35%,var(--surface));
 }
 @media (forced-colors:none) {
   #appearance-options .appearance-slider input[type=range]::-webkit-slider-runnable-track {
-    block-size:5px;border-radius:3px;
-    background:linear-gradient(to right,var(--ink) 0 var(--appearance-progress,0%),var(--appearance-track) var(--appearance-progress,0%) 100%);
+    block-size:4px;border-radius:3px;
+    background:linear-gradient(to right,var(--accent) 0 var(--appearance-progress,0%),var(--appearance-track) var(--appearance-progress,0%) 100%);
   }
   #appearance-options .appearance-slider input[type=range]::-webkit-slider-thumb {
-    inline-size:13px;block-size:13px;margin-block-start:-4px;
+    inline-size:14px;block-size:14px;margin-block-start:-5px;
     border:1px solid var(--surface);border-radius:50%;background:var(--ink);
   }
   #appearance-options .appearance-slider input[type=range]::-moz-range-track {block-size:5px;border-radius:3px;background:var(--appearance-track);}

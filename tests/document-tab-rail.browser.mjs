@@ -134,8 +134,8 @@ try {
     const keyboard=await dimensions();shown(keyboard);assert.equal(keyboard.titleFocus,true);proof.afterKeyboard=keyboard;
 
     // Clicking the separately painted X closes the correct tab and leaves focus on its neighbour.
-    page.once('dialog',d=>d.accept());
     await rail.getByRole('button',{name:'Close '+fileName(14),exact:true}).click();
+    await page.locator('.decision-dialog [value=discard]').click();
     await waitSelected(fileName(13));await settle();
     const afterClose=await dimensions();shown(afterClose);
     assert.equal(afterClose.titleFocus,true);assert.equal(await tabs.getByRole('tab').count(),14);

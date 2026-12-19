@@ -10,6 +10,10 @@ export function setupShellMenus(document, {fileTrigger, fileMenu, exportTrigger,
   let active=null,returnTo=null,returnFallback=null,search='',searchTime=0;
   let pageKey='home',returnViaHome=false;
   const main=menus[0],pages=new Map([...fileMenu.querySelectorAll('[data-menu-page]')].map(page=>[page.dataset.menuPage,page]));
+  const flyoutWidth=276;
+  fileMenu.style.setProperty('--flyout-width',flyoutWidth+'px');
+  let hoverTimer;
+  const cancelHover=()=>win.clearTimeout(hoverTimer);
   const focusable = node => node?.isConnected && node!==document.body && node!==document.documentElement && !node.disabled && !node.closest('[hidden],[inert]') && node.getClientRects().length;
   // The original focus can live inside a non-modal panel that closes when we
   // enter File. In that case return to its visible opener, not a hidden field.
@@ -19,6 +23,7 @@ export function setupShellMenus(document, {fileTrigger, fileMenu, exportTrigger,
   const buttons = menu => [...(menu===main?pages.get(pageKey):menu.panel).querySelectorAll('button')].filter(b => !b.hidden && !b.disabled && !b.closest('[hidden]'));
   const keyText=button=>(button.dataset.label||button.textContent).trim().toLocaleLowerCase('en');
   function close(focus = false, immediate = false) {
+    cancelHover();
     if (!active) return;
     const menu = active;
     active = null; search = '';
@@ -41,13 +46,14 @@ export function setupShellMenus(document, {fileTrigger, fileMenu, exportTrigger,
     const available=win.innerHeight-below-gap;
     if(panel===fileMenu)panel.style.setProperty('--main-menu-room',`${Math.max(40,available)}px`);
     panel.style.maxBlockSize=available>=40?`${available}px`:'';
-    panel.style.left = `${Math.max(gap, Math.min(rect.left, win.innerWidth - panel.offsetWidth - gap))}px`;
+    const anchor=trigger===fileTrigger?rect.left:rect.right-panel.offsetWidth;
+    panel.style.left = `${Math.max(gap, Math.min(anchor, win.innerWidth - panel.offsetWidth - gap))}px`;
     panel.style.top = `${Math.min(below, Math.max(gap, win.innerHeight - panel.offsetHeight - gap))}px`;
     if(panel===fileMenu&&returnViaHome&&pageKey!=='home'){
       const page=pages.get(pageKey),opener=pageOpener(pageKey),box=fileMenu.getBoundingClientRect();
       // A desktop child opens at the actual command, not back at the title bar.
       // When a second column cannot fit, expand directly below that same row.
-      const fly=win.innerWidth-box.right>=228,focused=docFocus(page);
+      const fly=win.innerWidth-box.right>=flyoutWidth+gap,focused=docFocus(page);
       if(fly&&page.parentElement!==fileMenu)fileMenu.append(page);
       if(!fly&&page.previousElementSibling!==opener)opener.after(page);
       page.dataset.branch=fly?'flyout':'inline';
@@ -77,6 +83,7 @@ export function setupShellMenus(document, {fileTrigger, fileMenu, exportTrigger,
     fileMenu.scrollTop=0;
   }
   function pageAction(key, pointer=false, target=null) {
+    cancelHover();
     const previous=pageKey;
     setPage(key,true);place();
     if(pointer){fileMenu.focus({preventScroll:true});return;}
@@ -84,6 +91,23 @@ export function setupShellMenus(document, {fileTrigger, fileMenu, exportTrigger,
       buttons(main).find(button=>!button.hasAttribute('data-menu-back'));
     if(target)focusItem(target);else fileMenu.focus({preventScroll:true});
   }
+  // Keep the open branch still during a diagonal move into its child. Inline
+  // branches on narrow windows expand only on explicit activation.
+  fileMenu.addEventListener('pointerover',event=>{
+    if(event.pointerType!=='mouse'||active!==main)return;
+    const item=event.target.closest('button');
+    if(item?.contains(event.relatedTarget))return;
+    cancelHover();
+    if(!item||item.disabled||item.closest('[data-menu-page]')!==pages.get('home'))return;
+    const key=item.dataset.menuOpen||'home';
+    if(key===pageKey||win.innerWidth-fileMenu.getBoundingClientRect().right<flyoutWidth+6)return;
+    hoverTimer=win.setTimeout(()=>{
+      if(active===main&&item.matches(':hover'))pageAction(key,true);
+    },pageKey==='home'?185:270);
+  });
+  fileMenu.addEventListener('pointerleave',cancelHover);
+  fileMenu.addEventListener('pointerdown',cancelHover);
+  fileMenu.addEventListener('keydown',cancelHover,true);
   function open(menu, {last=false, invoker=menu.trigger, section=null, pointer=false} = {}) {
     if (menu.trigger.disabled) return;
     close(false, true);

@@ -101,8 +101,8 @@ export function initCompilePane({openCompilerSettings=null,getSnapshot,getTabSna
     }
     output?.paint();
   }
-  function announceBuild(id,kind,label,speech){
-    if(!dialog.open&&getSnapshot().id===id)feedback.show({id,kind,label,speech,visible:!output?.isPdf()});
+  function announceBuild(id,kind,label,speech,recovery=null){
+    if(!dialog.open&&getSnapshot().id===id)feedback.show({id,kind,label,speech,recovery,visible:!output?.isPdf()});
   }
   function engineStatus(text,unavailable=false){
     engine.toggleAttribute('data-unavailable',unavailable);
@@ -141,6 +141,7 @@ export function initCompilePane({openCompilerSettings=null,getSnapshot,getTabSna
   }
   function open(next='details'){
     if(dialog.open||document.querySelector('dialog[open]'))return;
+    feedback.dismiss();
     dialogOwner=document.activeElement;refresh();chooseView(next);
     dialog.showModal();dialog.scrollTop=0;
     title.focus({preventScroll:true});
@@ -246,8 +247,12 @@ export function initCompilePane({openCompilerSettings=null,getSnapshot,getTabSna
       if(running.cancelPending&&errorText(e)==='Build stopped.'){finishCancellation();return;}
       const failure=formatCompileFailure(e,allowDownloads,{engineName:running.engineName,packageDownloads:running.packageDownloads});
       if(states.fail(pending,failure.title,failure.journal,!!failure.needsPackages,'failed')){
-        report('failed',errorText(e));
-        announceBuild(s.id,'failed',null,failure.needsPackages?failure.toast:'Build failed. See Problems for details.');
+        const markers=report('failed',errorText(e));
+        // Keep the offending word and its jump target unobstructed.
+        const reviewing=markers?.inlineError||document.getElementById('problems-panel')?.hidden===false;
+        const recovery=reviewing?null:{name:'Build details…',run:()=>open()};
+        announceBuild(s.id,'failed',reviewing?null:running.engineName+' could not build this PDF',
+          failure.needsPackages?failure.toast:failure.title||failure.toast,recovery);
       }
     }finally{
       // Explicitly release provisional bytes even if the originating tab went
@@ -330,7 +335,10 @@ export function initCompilePane({openCompilerSettings=null,getSnapshot,getTabSna
       if(available||await checkEngine()){
         const currentDialog=document.querySelector('dialog[open]');
         if((!currentDialog||currentDialog===activeDialog)&&inScope(selected)&&!job)void build(selected,false);
-      }else if(!dialog.open&&inScope(selected))announceBuild(selected.id,'engine',engineName+' unavailable',engineReason||'Open Compiler settings to choose a local engine.');
+      }else if(!dialog.open&&inScope(selected)){
+        announceBuild(selected.id,'engine',engineName+' unavailable',engineReason||'Choose an installed compiler.',
+          openCompilerSettings?{name:'Choose compiler…',run:()=>openCompilerSettings()}:null);
+      }
     }finally{shortcutPending=false;}
   }
   document.addEventListener('keydown',event=>{

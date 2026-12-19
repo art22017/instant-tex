@@ -76,11 +76,11 @@ function palette({surface, code, ink, muted, accent, dark = false}) {
 }
 // One work surface in each mode. Named schemes change the accent, not the
 // editor or preview matte; their stored IDs remain valid across upgrades.
-const lightDesk={surface:'#efeeeb',code:'#f7f6f4',ink:'#20201e',muted:'#575651'};
-const darkDesk={surface:'#2a2a29',code:'#20201f',ink:'#efeeeb',muted:'#b4b1ac',dark:true};
+const lightDesk={surface:'#eff1f3',code:'#fcfcfb',ink:'#242930',muted:'#525b67'};
+const darkDesk={surface:'#25282e',code:'#191b20',ink:'#e3e6ec',muted:'#9ca4b0',dark:true};
 export const palettes = Object.freeze({
-  neutralLight:palette({...lightDesk,accent:'#2c6054'}),
-  neutralDark:palette({...darkDesk,accent:'#a1c7bb'}),
+  neutralLight:palette({...lightDesk,accent:'#126753'}),
+  neutralDark:palette({...darkDesk,accent:'#8ddbc1'}),
   light:palette({...lightDesk,accent:'#1a6249'}),
   amber:palette({...lightDesk,accent:'#884914'}),
   ocean:palette({...lightDesk,accent:'#05627a'}),
@@ -142,7 +142,7 @@ export function resolvePalette(settings, systemDark = false) {
 export function resolveAppearancePaint(settings,systemDark=false) {
   const requested=resolvePalette(settings,systemDark);
   if(settings.theme!=='custom'){
-    // Utility surfaces lift off the same warm-neutral light desk. The
+    // Utility surfaces lift off the same light desk. The
     // document matte, native caption and all stored preset values stay put.
     const surface=mix(requested.code,'#ffffff',.65);
     const panels=requested.dark?requested:palette({...requested,surface,code:surface});

@@ -84,7 +84,7 @@ try {
   await auto.done();
 
   const previewOnly=await start(800);
-  await previewOnly.page.locator('#focus').click();
+  await previewOnly.page.click('#it-view-toggle');await previewOnly.page.click('[data-layout-mode=read]');
   await previewOnly.open();
   await previewOnly.dialog.getByRole('button',{name:'Apply choices',exact:true}).press('Enter');
   await previewOnly.dialog.waitFor({state:'hidden'});

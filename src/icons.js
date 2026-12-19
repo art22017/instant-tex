@@ -1,5 +1,5 @@
 import {
-  createElement, ArrowDownToLine, BookOpen, BotMessageSquare, Check, ChevronDown,
+  createElement, ListTree, Folder, Command, FilePenLine, ArrowUp, ArrowDown, Sigma, Shapes, ChartSpline, GraduationCap, ListChecks, ArrowDownToLine, BookOpen, BotMessageSquare, Check, ChevronDown,
   CircleAlert, CircleHelp, CloudDownload, CodeXml, Columns2, Copy, Download, Expand, FileCode, FilePlus, FileText, FolderOpen, History, Image,
   Menu, MessageCircle, MessageSquarePlus, Minus, Moon, Palette, PanelTop, Paperclip, Pencil, Plus, Printer, RefreshCw, Save, SavePen, Search, Send,
   Settings, Sparkles, Square, Sun, TextCursor, TextCursorInput, Trash2, TriangleAlert, X,
@@ -20,7 +20,8 @@ const icons = {
   read:BookOpen, write:TextCursorInput, bodyJump:ArrowDownToLine, inlineCursor:TextCursor, textSuggestion:TextSuggestion, chevron:ChevronDown, window:PanelTop, windowMaximize:Square,
   windowRestore:Copy, refresh:RefreshCw, localCompletion:CodeXml,
   layoutWrite:CodeXml, layoutSplit:Columns2, layoutRead:FileText,
-  problems:CircleAlert,
+  problems:CircleAlert,project:Folder,structure:ListTree,commands:Command,up:ArrowUp,down:ArrowDown,
+  empty:FilePenLine,basic:ListChecks,fragment:CodeXml,analysis:Sigma,geometry:Shapes,lab:ChartSpline,discrete:GraduationCap,
 };
 
 export function iconElement(name, owner=document) {

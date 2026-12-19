@@ -1,5 +1,5 @@
 //! Coordinates for an accepted, immutable PDF build. No path supplied by a
-//! document or a renderer is opened. Only Tectonic's own job sidecar is read.
+//! document or a renderer is opened. Only the job's own sidecar is read.
 use flate2::read::MultiGzDecoder;
 use retex_synctex::Synctex;
 use serde_json::{json, Value};
@@ -16,6 +16,7 @@ const EDITOR: &str = "editor-source";
 pub struct Map {
     data: Synctex,
     mapped: HashSet<u32>,
+    origin: f32,
 }
 /// Missing/unsupported/oversize SyncTeX disables navigation, not PDF export.
 pub fn read_job(dir: &Path, lines: usize) -> Option<Map> {
@@ -47,6 +48,10 @@ fn parse(raw: &str, staged: &Path, line_count: usize) -> Option<Map> {
     let mut page = 0u32;
     let mut records = 0usize;
     let mut flags = 0u8;
+    // XeTeX's XDV origin is one TeX inch inside the page. xdvipdfmx
+    // preserves that translation at the default scale. Accept only this
+    // exact pair of offsets, with no magnification or custom transform.
+    let mut origin = None;
     for s in raw.lines() {
         records += 1;
         if records > MAX_RECORDS || s.len() > 4096 { return None; }
@@ -62,11 +67,20 @@ fn parse(raw: &str, staged: &Path, line_count: usize) -> Option<Map> {
             let n: u32 = n.parse().ok()?;
             if n != page + 1 || n > MAX_PAGES { return None; }
             page = n;
-        } else if s == "Output:pdf" { flags |= 1; }
+        } else if let Some(output) = s.strip_prefix("Output:") {
+            if origin.is_some() { return None; }
+            origin = Some(match output {"pdf"=>0.0, "xdv"=>72.0, _=>return None});
+            flags |= 1;
+        }
         else if s == "Magnification:1000" { flags |= 2; }
         else if s == "Unit:1" { flags |= 4; }
-        else if s == "X Offset:0" { flags |= 8; }
-        else if s == "Y Offset:0" { flags |= 16; }
+        else if s.starts_with("X Offset:") || s.starts_with("Y Offset:") {
+            let (_,offset)=s.split_once(':')?;
+            let expected=if origin? == 0.0 {"0"} else {"4736287"};
+            let bit=if s.starts_with('X') {8} else {16};
+            if offset!=expected || flags & bit != 0 {return None;}
+            flags |= bit;
+        }
         // retex uses ordinary scaled TeX points and full coordinates.
         // Never apply them to an unsupported transformation or PDF form.
         else if ["Magnification:", "Unit:", "X Offset:", "Y Offset:", "<", ">", "f"].iter().any(|p|s.starts_with(p))
@@ -122,7 +136,7 @@ fn parse(raw: &str, staged: &Path, line_count: usize) -> Option<Map> {
     }
     if mapped.is_empty() || active_page || !stack.is_empty() { return None; }
     let data = Synctex::parse(clean.as_bytes()).ok()?;
-    Some(Map {data,mapped})
+    Some(Map {data,mapped,origin:origin?})
 }
 impl Map {
     pub fn forward(&self, line: u32) -> Option<Value> {
@@ -130,12 +144,12 @@ impl Map {
         let rects = self.data.forward(EDITOR,line,None);
         let pg = rects.first()?.0;
         let points: Vec<_> = rects.iter().filter(|(p,r)| *p==pg && r.height>0.0 && r.width>0.0)
-            .take(64).map(|(_,r)| [r.x,r.y,r.width,r.height]).collect();
+            .take(64).map(|(_,r)| [r.x+self.origin,r.y+self.origin,r.width,r.height]).collect();
         (!points.is_empty()).then(|| json!({"page":pg+1,"rects":points}))
     }
     pub fn inverse(&self, page:u32, x:f32, y:f32) -> Option<u32> {
         if !x.is_finite() || !y.is_finite() || x<0.0 || y<0.0 || x>32768.0 || y>32768.0 { return None; }
-        let found = self.data.inverse(page.checked_sub(1)?,x,y)?;
+        let found = self.data.inverse(page.checked_sub(1)?,x-self.origin,y-self.origin)?;
         (found.file==EDITOR && self.mapped.contains(&found.line)).then_some(found.line)
     }
 }
@@ -159,6 +173,18 @@ mod tests {
                         RAW.replace("}1",")\n}1"), RAW.replace("{1","{1\n{2")]{
             assert!(parse(&changed,Path::new("/job/main.tex"),9).is_none());
         }
+    }
+    #[test] fn xdv_coordinates_match_the_converted_pdf_in_both_directions(){
+        let staged=Path::new("/job/main.tex");
+        let raw=RAW.replace("Output:pdf","Output:xdv").replace("Offset:0","Offset:4736287");
+        let xdv=parse(&raw,staged,9).unwrap();
+        let pdf=parse(RAW,staged,9).unwrap();
+        for axis in 0..2 {
+            let coord=|m:&Map|m.forward(8).unwrap()["rects"][0][axis].as_f64().unwrap();
+            assert!((coord(&xdv)-coord(&pdf)-72.0).abs()<0.001);
+        }
+        assert_eq!(xdv.inverse(1,195.,192.),Some(8));
+        assert!(parse(&raw.replace("Y Offset:4736287","Y Offset:0"),staged,9).is_none());
     }
     #[test] fn map_shares_the_artifact_receipt_and_eviction_lifetime(){
         use crate::compile_session::Session;

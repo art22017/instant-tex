@@ -81,7 +81,9 @@ try{
     const showTool=async control=>{await openView();await control.click();};
     const workbench=page.locator('#workspace');
     const closedWidth=(await workbench.boundingBox()).width;
-    assert.equal((await workbench.boundingBox()).x,0);
+    const railWidth=wide?46:0;
+    assert.equal((await workbench.boundingBox()).x,railWidth);
+    assert.equal(await page.locator('#tool-strip').isVisible(),wide);
     assert.equal(await page.locator('.project-rail').count(),0);
     assert.equal(await project.isVisible(),false);
     assert.equal(await tool.isVisible(),false);assert.equal(log.length,0);
@@ -102,7 +104,7 @@ try{
     await page.keyboard.press('Escape');
     await showTool(project);assert.equal(log.length,0);
     assert.equal(await project.isVisible(),false);
-    assert.equal((await tool.boundingBox()).x,0);
+    assert.equal((await tool.boundingBox()).x,railWidth);
     if(wide)assert.ok((await workbench.boundingBox()).width<closedWidth);
     else assert.equal((await workbench.boundingBox()).width,closedWidth);
     assert.equal(await tool.getByText('No project folder open').isVisible(),true);

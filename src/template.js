@@ -1,3 +1,5 @@
+import {iconElement} from './icons.js';
+
 // Self-contained starter documents. No institutional affiliation or official forms.
 const russianArticle = options => String.raw`\documentclass[${options}]{article}
 \usepackage{iftex}
@@ -145,7 +147,7 @@ export function mountTemplates(container, choose) {
     title.id=`template-${t.id}-title`;title.textContent=t.title;
     desc.id=`template-${t.id}-description`;desc.textContent=t.description;
     button.setAttribute('aria-labelledby',title.id+' '+desc.id);
-    button.append(title,' ',desc);button.addEventListener('click',()=>choose(t));item.append(button);
+    button.append(iconElement(t.id),title,desc);button.addEventListener('click',()=>choose(t));item.append(button);
     groups[t.id==='empty'||t.id==='fragment'?'document':'study'].append(item);
   }
 }

@@ -79,7 +79,7 @@ async def run():
       await settle();data=await p.screenshot(animations='disabled')
       if save:(out/f'{theme}-{mode}-{name}.png').write_bytes(data)
       return Image.open(io.BytesIO(data)).copy()
-    js="""()=>{const q=s=>document.querySelector(s),r=s=>q(s).getBoundingClientRect(),g=q('#it-workbench-glass'),b=getComputedStyle(g,'::before'),a=getComputedStyle(g,'::after');return {active:document.documentElement.classList.contains('it-native-glass'),display:getComputedStyle(g).display,filter:b.backdropFilter||b.webkitBackdropFilter,mask:b.maskImage,bg:b.backgroundColor,grain:a.backgroundImage!=='none',grainOpacity:a.opacity,header:r('header').bottom,source:r('.cm-scroller').top,proof:r('#preview-scroll').top,controls:r('#it-output-slot').bottom,taper:r('#it-workbench-glass').bottom,first:r('.cm-line').top,firstProof:r('#rendered .render-block').top,gutter:r('.cm-lineNumbers .cm-gutterElement:not(.cm-gutterElement[style*=hidden])').top,shade:getComputedStyle(q('header')).backgroundColor}}"""
+    js="""()=>{const q=s=>document.querySelector(s),r=s=>q(s).getBoundingClientRect(),g=q('#it-workbench-glass'),b=getComputedStyle(g.firstElementChild),soft=getComputedStyle(g,'::before'),a=getComputedStyle(g,'::after');return {active:document.documentElement.classList.contains('it-native-glass'),display:getComputedStyle(g).display,filter:b.backdropFilter||b.webkitBackdropFilter,mask:b.maskImage,bg:b.backgroundColor,soft:soft.backgroundColor,grain:a.backgroundImage!=='none',grainOpacity:a.opacity,header:r('header').bottom,source:r('.cm-scroller').top,proof:r('#preview-scroll').top,controls:r('#it-output-slot').bottom,taper:r('#it-workbench-glass').bottom,first:r('.cm-line').top,firstProof:r('#rendered .render-block').top,gutter:r('.cm-lineNumbers .cm-gutterElement:not(.cm-gutterElement[style*=hidden])').top,shade:getComputedStyle(q('header')).backgroundColor}}"""
     await p.evaluate("()=>{document.querySelector('.cm-scroller').scrollTop=0;document.querySelector('#preview-scroll').scrollTop=0;}");await settle()
     g=await p.evaluate(js);clean=await snap('rest')
     await p.evaluate("()=>{document.querySelector('.cm-scroller').scrollTop=83;document.querySelector('#preview-scroll').scrollTop=119}")
@@ -89,28 +89,36 @@ async def run():
     upper=(390,7,790,39);below=(45,98,960,147)
     data={'theme':theme,'mode':mode,'geometry':g,'actualScrollDelta':diff(clean,scrolled,upper)}
     if mode in ('glass','glass-default','maximum'):
-      assert g['active'] and g['display']!='none' and g['source']==g['proof']==0 and min(g['first'],g['firstProof'])>=g['taper']>=g['header']>=g['controls'] and 'blur(' in g['filter'] and 'saturate(0)' in g['filter'],g
+      assert g['active'] and g['display']!='none' and g['source']==g['proof']==0 and min(g['first'],g['firstProof'])>=g['taper']>=g['header']>=g['controls'] and 'blur(' in g['filter'] and 'saturate' not in g['filter'],g
+      assert g['bg']==g['soft']==g['shade']=='rgba(0, 0, 0, 0)',g
       # In the A/B control keep the same document, scroll offset, noise,
-      # neutral scrim, controls, font and geometry. Toggle only the optical filter.
-      t=await p.add_style_tag(content='#it-workbench-glass::before{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}')
+      # controls, font and geometry. Toggle only the optical filters.
+      t=await p.add_style_tag(content='#it-workbench-glass::before,#it-workbench-glass>span{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}')
       bare=await snap('control-without-backdrop',False);await t.evaluate('n=>n.remove()')
       data['opaqueEndBlurDelta']=diff(scrolled,bare,(390,3,790,23));data['blurDelta']=diff(scrolled,bare,upper);data['belowDelta']=diff(scrolled,bare,below)
       t=await p.add_style_tag(content='#it-workbench-glass::after{opacity:0!important}');nograin=await snap('control-without-grain',False);await t.evaluate('n=>n.remove()')
       data['grainDelta']=diff(scrolled,nograin,upper)
-      if mode in ('glass','glass-default'):
-        old_opacity=.29 * (.18 ** .85)
-        t=await p.add_style_tag(content=f'#it-workbench-glass::after{{opacity:{old_opacity}!important}}')
-        old_grain=await snap('former-grain',False);await t.evaluate('n=>n.remove()')
-        data['formerGrainDelta']=diff(old_grain,nograin,upper)
-        assert data['grainDelta']<.85*data['formerGrainDelta'],data
-      if mode=='maximum':assert abs(float(g['grainOpacity'])-.29)<.00001,data
+      if mode=='maximum':assert abs(float(g['grainOpacity'])-.65)<.00001,data
+      # Exclude foreground lettering. Its antialiasing and contrast change as
+      # the real text scrolls beneath it, even with no change in blur.
+      # Isolate blur from the high frequencies of content-dependent grain.
+      cover=await p.add_style_tag(content='header.it-shell{visibility:hidden!important}#it-workbench-glass::after{opacity:0!important}')
+      filtered=await snap('glass-only',False)
       t=await p.add_style_tag(content='#it-workbench-glass{visibility:hidden!important}');naked=await snap('no-optics-scrolled',False)
       await p.evaluate("()=>{document.querySelector('.cm-scroller').scrollTop=0;document.querySelector('#preview-scroll').scrollTop=0;}");naked_rest=await snap('no-optics-rest',False);await t.evaluate('n=>n.remove()')
+      filtered_rest=await snap('glass-only-rest',False);await cover.evaluate('n=>n.remove()')
+      # With no text behind the glass, noise must not lighten or tint the desk.
+      sample=(320,4,383,30)
+      baseline=ImageStat.Stat(naked_rest.crop(sample)).mean
+      actual=ImageStat.Stat(clean.crop(sample)).mean
+      data['tint']=max(abs(v-b) for v,b in zip(actual,baseline))
+      assert data['tint']<1,data
+      assert diff(clean,naked_rest,(320,68,383,70))<.1,data
       # Prove both panes attenuate identifiable edges relative to bare glyphs,
       # not just that a coarse blur filter CSS property happens to be present.
       data['sharpening']={}
       for pane,region in {'source':(45,5,385,43),'proof':(515,5,965,43)}.items():
-        glass_edges=glyph_energy(scrolled,clean,region);bare_edges=glyph_energy(naked,naked_rest,region)
+        glass_edges=glyph_energy(filtered,filtered_rest,region);bare_edges=glyph_energy(naked,naked_rest,region)
         data['sharpening'][pane]={'filtered':glass_edges,'naked':bare_edges}
         assert glass_edges<max(.65,.20*bare_edges),data
       await p.evaluate("()=>{document.querySelector('.cm-scroller').scrollTop=83;document.querySelector('#preview-scroll').scrollTop=119}")
@@ -118,7 +126,8 @@ async def run():
       # scrolling response at its fully opaque end.
       assert data['actualScrollDelta']>.20 and data['opaqueEndBlurDelta']>.20,data
       assert data['blurDelta']>.25 and data['belowDelta']<.1,data
-      min_grain,max_grain={'maximum':(20.5,36),'glass':(2.0,7.0),'glass-default':(1.0,4.0)}[mode]
+      # Overlay grain scales with the luminance of the actual background.
+      min_grain,max_grain={'maximum':(.6,32),'glass':(.1,6),'glass-default':(.04,3)}[mode]
       assert min_grain<=data['grainDelta']<=max_grain,data
     else:
       assert not g['active'] and g['display']=='none' and g['source']>=g['header'] and g['proof']>=g['controls'],g

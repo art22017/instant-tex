@@ -44,7 +44,7 @@ export function mountCompilerSettings({trigger,invoke=defaultInvoke}){
       '<p class="compiler-settings-status" tabindex="-1" role="status" hidden></p>'+
       '<button class="compiler-settings-retry" data-ui-action="secondary" type="button" hidden>Check again</button>'+
     '</div>'+
-    '<footer class="compiler-settings-footer"><button class="compiler-settings-cancel" data-ui-action="secondary" type="button">Cancel</button>'+
+    '<footer class="compiler-settings-footer"><button class="compiler-settings-cancel" data-ui-action="ghost" type="button">Cancel</button>'+
       '<button class="compiler-settings-apply" data-ui-action="primary" type="button" disabled>Apply</button></footer>';
   const get=selector=>dialog.querySelector(selector);
   const title=get('h2'),close=get('.compiler-settings-close'),cancel=get('.compiler-settings-cancel'),

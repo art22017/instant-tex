@@ -4,6 +4,7 @@ import DOMPurify from 'dompurify';
 import {renderMarkdown} from './markdown.js';
 import {icon} from './icons.js';
 import {initChatScroll} from './chat-scroll.js';
+import {askDecision} from './decision.js';
 import {parseWorkProposal,scopeStillCurrent,sourceScope,workBody} from './work-scope.js';
 
 const safe=html=>DOMPurify.sanitize(html,{FORBID_TAGS:['img','iframe','video','audio','style'],FORBID_ATTR:['id']});
@@ -38,6 +39,9 @@ export function initAI({api,$,getCurrent,toast,workReview}){
   const panel=$('ai-panel'),heading=panel.querySelector('.ai-heading'),questionBox=$('ai-question');
   const form=$('ai-form'),answer=$('ai-answer'),answerTools=panel.querySelector('.ai-answer-tools');
   const modes=heading.querySelector('.ai-modes');
+  const gear=$('ai-settings'),currentModel=$('ai-current-model'),scopeLabel=$('ai-scope');
+  gear.setAttribute('aria-controls','codex-settings');
+  let settingsOpen=false;
   answer.tabIndex=-1;answer.setAttribute('role','region');answer.setAttribute('aria-label','Chat transcript');
   const loaded=Promise.resolve(api?.loadChats()).then(value=>{
     if(Array.isArray(value))chats=value.filter(c=>c&&Array.isArray(c.turns)).slice(0,60);
@@ -46,7 +50,7 @@ export function initAI({api,$,getCurrent,toast,workReview}){
     if(api)void api.saveChats(chats.filter(c=>c.turns.length).slice(0,60)).catch(()=>toast('Could not save chat history'));
   }
   function place(x,y){
-    position={x:Math.max(8,Math.min(innerWidth-panel.offsetWidth-8,x)),y:Math.max(36,Math.min(innerHeight-panel.offsetHeight-8,y))};
+    position={x:Math.max(8,Math.min(innerWidth-panel.offsetWidth-8,x)),y:Math.max(52,Math.min(innerHeight-panel.offsetHeight-8,y))};
     panel.style.left=position.x+'px';panel.style.top=position.y+'px';panel.style.right='auto';panel.style.bottom='auto';
   }
   function locate(){
@@ -60,7 +64,7 @@ export function initAI({api,$,getCurrent,toast,workReview}){
     else if(anchor.left-gap-w>=12){x=anchor.left-gap-w;y=anchor.top;}
     else if(anchor.bottom+gap+h>innerHeight-12)y=anchor.top-gap-h;
     panel.style.left=Math.max(12,Math.min(innerWidth-w-12,x))+'px';
-    panel.style.top=Math.max(44,Math.min(innerHeight-h-12,y))+'px';panel.style.right='auto';panel.style.bottom='auto';
+    panel.style.top=Math.max(52,Math.min(innerHeight-h-12,y))+'px';panel.style.right='auto';panel.style.bottom='auto';
   }
   let drag=null,suspendedForSettings=false;
   heading.title='Drag to move the panel';
@@ -87,30 +91,44 @@ export function initAI({api,$,getCurrent,toast,workReview}){
   $('ai-ask-mode').onclick=()=>setMode('ask');$('ai-work-mode').onclick=()=>setMode('work');
   function drawSelection(){
     const el=$('ai-selection'),s=active?.selection;
-    el.hidden=showingHistory||!s?.text;el.className=s?.type==='preview'?'selection-preview':'selection-code';el.replaceChildren();
+    el.hidden=showingHistory||!s?.text;el.className=s?.type==='preview'?'selection-preview':'selection-code';
+    const body=el.querySelector('.selection-excerpt');body.replaceChildren();
+    if(el.selection!==s){el.open=false;el.selection=s;}
     if(!s?.text)return;
-    const body=document.createElement('div');body.className='selection-excerpt';
-    if(s.type==='preview')body.innerHTML=safe(s.html||'');else body.textContent=short(s.text);
-    el.append(body);
+    el.querySelector('summary').textContent=short(s.text.trim().replace(/\s+/g,' '));
+    if(s.type==='preview')body.innerHTML=safe(s.html||'');else body.textContent=s.text;
   }
   function updateComposer(){
     const s=active?.selection,archive=archived(),allowWork=selectionForWork()!==false;
     const connected=codex.signedIn&&!!codex.model,compact=!connected&&!job&&!active?.turns.length;
     panel.classList.toggle('connection-only',compact);
-    $('ai-new').hidden=$('ai-settings').hidden=modes.hidden=compact;
-    answer.hidden=answerTools.hidden=showingHistory||compact;
+    $('ai-new').hidden=gear.hidden=modes.hidden=compact;
+    if(compact)settingsOpen=false;
+    const expanded=(compact||settingsOpen)&&!showingHistory;
+    codex.setExpanded(expanded);
+    gear.setAttribute('aria-expanded',String(expanded));
+    $('ai-context').hidden=expanded||showingHistory||!connected;
+    answer.hidden=showingHistory||compact;
+    answerTools.hidden=answer.hidden||(!active?.turns.length&&!$('ai-status').textContent);
     form.hidden=showingHistory||compact||(!connected&&!questionBox.value);
     $('ai-ask-mode').setAttribute('aria-selected',String(mode==='ask'));
     $('ai-work-mode').setAttribute('aria-selected',String(mode==='work'));
     $('ai-work-mode').disabled=!!job||archive||!allowWork||!connected;
     $('ai-work-mode').title=allowWork?'Propose a LaTeX edit':'Select LaTeX source to edit. Preview selections and archived chats are read-only.';
     $('ai-ask-mode').disabled=!!job||archive||!connected;
-    $('ai-send').disabled=!!job||archive||!codex.canSend;$('ai-stop').hidden=!job;$('ai-stop').disabled=!!job?.stopping;
+    $('ai-send').disabled=!!job||archive||!codex.canSend||!questionBox.value.trim();$('ai-stop').hidden=!job;$('ai-stop').disabled=!!job?.stopping;
     $('ai-send').setAttribute('aria-label',mode==='work'?'Propose edit':'Send question');
     $('ai-send').title=mode==='work'?'Propose edit':'Send question';
     questionBox.placeholder=mode==='work'?'Describe the edit…':'Ask a question…';
     questionBox.disabled=archive||!connected;
     codex.setScope(!!s?.text,mode==='work');codex.disable(!!job);
+    const target=s?.text?s.type==='preview'?'Preview selection':'Source selection':'Active document';
+    scopeLabel.textContent=target+(mode==='ask'?' + chat':'');
+    scopeLabel.title=codex.disclosure;scopeLabel.setAttribute('aria-description',codex.disclosure);
+    currentModel.textContent=codex.modelLabel;
+    currentModel.title='Change model · '+codex.modelLabel;
+    $('ai-ask-mode').tabIndex=mode==='ask'?0:-1;
+    $('ai-work-mode').tabIndex=mode==='work'?0:-1;
   }
   function workCard(card,turn){
     const task=proposals.get(turn);
@@ -138,6 +156,7 @@ export function initAI({api,$,getCurrent,toast,workReview}){
   function render(forceBottom=false){
     if(frame)cancelAnimationFrame(frame);frame=0;scroll.beforeRender();
     const turns=active?.turns||[],el=$('ai-answer');
+    const setupFocused=$('codex-settings').contains(document.activeElement);
     const had=panel.classList.contains('has-turns'),wasCompact=panel.classList.contains('connection-only');
     panel.classList.toggle('has-turns',turns.length>0);
     turns.forEach((turn,i)=>{
@@ -164,8 +183,10 @@ export function initAI({api,$,getCurrent,toast,workReview}){
     updateComposer();scroll.afterRender(forceBottom);
     const compact=panel.classList.contains('connection-only');
     if(!panel.hidden&&(compact||wasCompact!==compact||had!==(turns.length>0)))locate();
+    if(wasCompact&&!compact&&setupFocused&&!showingHistory&&!panel.hidden)focusEntry();
   }
   function setHistory(show){
+    settingsOpen=false;
     showingHistory=show;$('ai-history').hidden=!show;
     $('ai-history-toggle').setAttribute('aria-pressed',String(show));drawSelection();
     if(show)renderHistory();else scroll.toBottom();
@@ -190,8 +211,10 @@ export function initAI({api,$,getCurrent,toast,workReview}){
       };
       const remove=document.createElement('button');remove.type='button';remove.innerHTML=icon('trash');
       remove.title='Delete chat';remove.setAttribute('aria-label','Delete chat');
-      remove.onclick=()=>{
+      remove.onclick=async()=>{
         if(job?.chat===chat){toast('Stop the active request before deleting this chat');return;}
+        if(await askDecision({title:'Delete this chat?',body:'This removes the conversation from local history.',discard:'Delete chat'})!=='discard')return;
+        if(job?.chat===chat)return;
         for(const turn of chat.turns)proposals.delete(turn);
         chats=chats.filter(c=>c!==chat);if(active===chat){active=null;mode='ask';drawSelection();}
         renderHistory();persist();
@@ -213,7 +236,7 @@ export function initAI({api,$,getCurrent,toast,workReview}){
       ?selection?.type==='preview'?$('preview-scroll'):$('editor')?.querySelector('.cm-content')
       :invoker;
     panel.hidden=false;$('ai-toggle').setAttribute('aria-expanded','true');
-    if(selection||!active||(active.selection&&!suspendedForSettings))newChat(selection);
+    if(selection||!active||(active.selection&&!suspendedForSettings&&!job&&!questionBox.value&&!active.turns.length))newChat(selection);
     else {anchor=null;setHistory(false);render(true);locate();}
     suspendedForSettings=false;focusEntry();
     await codex.refresh();
@@ -224,7 +247,7 @@ export function initAI({api,$,getCurrent,toast,workReview}){
     else if(!codex.focus())$('ai-close').focus({preventScroll:true});
   }
   function close(){
-    codex.closeChoices();panel.hidden=true;$('ai-toggle').setAttribute('aria-expanded','false');
+    settingsOpen=false;codex.closeChoices();panel.hidden=true;$('ai-toggle').setAttribute('aria-expanded','false');
     const target=[origin,$('it-file-toggle')].find(el=>el?.isConnected&&el!==document.body&&!el.closest('[hidden]')&&el.getClientRects().length);
     target?.focus({preventScroll:true});
     origin=null;
@@ -305,13 +328,32 @@ export function initAI({api,$,getCurrent,toast,workReview}){
     }
   };
   questionBox.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('ai-form').requestSubmit();}};
+  questionBox.oninput=()=>{$('ai-send').disabled=!!job||archived()||!codex.canSend||!questionBox.value.trim();};
+  modes.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)||$('ai-work-mode').disabled)return;
+    e.preventDefault();setMode(e.key==='Home'?'ask':e.key==='End'?'work':mode==='ask'?'work':'ask');
+    $(mode==='ask'?'ai-ask-mode':'ai-work-mode').focus();
+  };
   $('ai-copy').onclick=()=>api?.copyText(active?.turns.at(-1)?.answer||'').then(()=>toast('Response copied')).catch(e=>toast(e.message));
   $('ai-stop').onclick=()=>void cancel();
   $('ai-new').onclick=()=>{newChat();focusEntry();};
-  $('ai-history-toggle').onclick=()=>setHistory(!showingHistory);
+  $('ai-history-toggle').onclick=()=>{setHistory(!showingHistory);locate();if(!showingHistory)focusEntry();};
   $('ai-toggle').onclick=()=>void open();$('ai-close').onclick=close;
-  $('ai-settings').onclick=()=>codex.focus();
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden&&!document.querySelector('dialog[open]'))close();});
+  function showSettings(show){
+    if(showingHistory)setHistory(false);
+    settingsOpen=show;updateComposer();locate();
+    if(show){if(!codex.focus())gear.focus();}else focusEntry();
+  }
+  gear.onclick=()=>showSettings(!settingsOpen);
+  currentModel.onclick=()=>showSettings(true);
+  $('ai-selection').ontoggle=()=>{if(!panel.hidden)locate();};
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||e.defaultPrevented||panel.hidden||document.querySelector('dialog[open]'))return;
+    e.preventDefault();
+    if(settingsOpen)showSettings(false);
+    else if(showingHistory){setHistory(false);focusEntry();}
+    else close();
+  });
   $('ai-answer').addEventListener('click',e=>{if(e.target.closest('a'))e.preventDefault();});
   window.addEventListener('resize',()=>{if(!panel.hidden)locate();});
   render();

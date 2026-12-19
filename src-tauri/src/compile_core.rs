@@ -386,6 +386,9 @@ fn external_options(p:Program,driver:Driver)->Vec<&'static str>{
         Driver::Tectonic=>unreachable!(),
     };
     if driver==Driver::TexLive&&p!=Program::Lua{args.push("-no-parse-first-line");}
+    // On Windows XeTeX's PDF pipe relies on a command interpreter. Generate
+    // XDV and invoke the converter directly in the same private workspace.
+    if cfg!(windows)&&driver==Driver::TexLive&&p==Program::Xe{args.push("-no-pdf");}
     if p==Program::Lua{args.extend(["--safer","--nosocket"]);}
     args.extend(["-interaction=nonstopmode","-halt-on-error","-synctex=1","main.tex"]);args
 }
@@ -408,6 +411,10 @@ fn external_env(cmd:&mut Command,bin:&Path,home:&Path,driver:Driver){
         .env("openin_any","p").env("openout_any","p").env("shell_escape","f")
         .env("MKTEXFMT","0").env("MKTEXTFM","0").env("MKTEXPK","0").env("MKTEXMF","0");
     if driver==Driver::TexLive{
+        #[cfg(windows)]
+        if home.join("fonts.conf").is_file() {
+            cmd.env("FONTCONFIG_FILE",home.join("fonts.conf")).env("FONTCONFIG_PATH",home);
+        }
         // A portable installation may not be the distro hard-coded into kpathsea.
         // Only use the config in the *selected installation*, never a TEXMFCNF
         // variable inherited from the editor or supplied by the LaTeX document.
@@ -423,6 +430,33 @@ fn external_env(cmd:&mut Command,bin:&Path,home:&Path,driver:Driver){
         cmd.env("MIKTEX_MPM_AUTOINSTALL","0").env("MIKTEX_CORE_SHELLCOMMANDMODE","Forbidden")
             .env("MIKTEX_CORE_ALLOWUNSAFEINPUTFILES","false").env("MIKTEX_CORE_ALLOWUNSAFEOUTPUTFILES","false");
     }
+}
+// Only the font directory indexes are reusable. All document inputs, TeX
+// caches and the configuration itself remain private to this build.
+#[cfg(windows)]
+fn prepare_xetex_fonts(binary:&Path,home:&Path)->Result<(),String>{
+    let path_text=|dir:&Path|dir.to_string_lossy().replace('\\',"/").replace('&',"&amp;").replace('<',"&lt;").replace('>',"&gt;");
+    let mut config=String::from("<?xml version=\"1.0\"?><fontconfig>");
+    if let Some(root)=env::var_os("SystemRoot").map(PathBuf::from).filter(|p|p.is_absolute()) {
+        config.push_str(&format!("<dir>{}</dir>",path_text(&root.join("Fonts"))));
+    }
+    if let Some(root)=binary.ancestors().skip(2).take(4).find(|p|p.join("texmf-dist/web2c/texmf.cnf").is_file()) {
+        for folder in ["opentype","truetype"] {
+            let dir=root.join("texmf-dist/fonts").join(folder);
+            if dir.is_dir(){config.push_str(&format!("<dir>{}</dir>",path_text(&dir)));}
+        }
+    }
+    if let Some(local)=env::var_os("LOCALAPPDATA").map(PathBuf::from).filter(|p|p.is_absolute()) {
+        let fonts=local.join("Microsoft/Windows/Fonts");
+        if fonts.is_dir(){config.push_str(&format!("<dir>{}</dir>",path_text(&fonts)));}
+        let cache=local.join("InstantTeX/cache/fontconfig");
+        if fs::create_dir_all(&cache).is_ok() {
+            config.push_str(&format!("<cachedir>{}</cachedir>",path_text(&cache)));
+        }
+    }
+    // Fallback for read-only or temporary profiles.
+    config.push_str(&format!("<cachedir>{}</cachedir></fontconfig>",path_text(home)));
+    fs::write(home.join("fonts.conf"),config).map_err(|e|format!("Could not configure the private font cache: {e}"))
 }
 #[cfg(unix)]
 struct ExternalChildren(i32);
@@ -517,6 +551,10 @@ pub fn run_selected(engine:&Engine,p:Program,driver:Driver,dir:&Path,allow_downl
     if cancel.load(Ordering::Acquire){return Err("Build stopped.".into());}
     fs::create_dir(dir.join(".instant-runtime")).map_err(|e|format!("Could not prepare the compiler's private cache: {e}"))?;
     let args=external_options(p,driver);
+    #[cfg(windows)]
+    if p==Program::Xe&&driver==Driver::TexLive {
+        prepare_xetex_fonts(&engine.path,&dir.join(".instant-runtime"))?;
+    }
     let mut log=run_external_command(&engine.path,&args,driver,dir,cancel,started,limit)?;
     // No executable, arguments, or paths are accepted from the document or log.
     // Classic bibliography uses only the companion in this same installation.
@@ -532,6 +570,13 @@ pub fn run_selected(engine:&Engine,p:Program,driver:Driver,dir:&Path,allow_downl
     for pass in 0..2{
         if !(bib&&pass==0||log.contains("Rerun to get")||log.contains("Label(s) may have changed")||log.contains("Rerun LaTeX")){break;}
         log=run_external_command(&engine.path,&args,driver,dir,cancel,started,limit)?;
+    }
+    if args.contains(&"-no-pdf") {
+        let converter=engine.path.with_file_name("xdvipdfmx.exe");
+        if !converter.is_file(){return Err("XeLaTeX needs xdvipdfmx.exe in the same TeX Live bin folder.".into());}
+        let output=run_external_command(&converter,&["-o","main.pdf","main.xdv"],driver,dir,cancel,started,limit)?;
+        log.push('\n');
+        log.push_str(&output);
     }
     Ok(Output{bytes:pdf_bytes(dir,p.label())?,log,elapsed_ms:started.elapsed().as_millis() as u64})
 }

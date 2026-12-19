@@ -25,13 +25,13 @@ header.toolbar.it-shell #it-file-toggle[aria-expanded=true]::after {
 #it-file-menu.it-shell-menu {overflow:visible;}
 #it-file-menu>[data-menu-page] {max-block-size:calc(var(--main-menu-room,96dvh) - 12px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
 #it-file-menu>[data-menu-page][data-branch=flyout] {
-  position:absolute;inset-inline-start:calc(100% - 1px);width:222px;max-block-size:min(var(--main-menu-room),calc(100dvh - 12px));
+  position:absolute;inset-inline-start:calc(100% - 1px);width:var(--flyout-width);max-block-size:min(var(--main-menu-room),calc(100dvh - 12px));
   box-sizing:border-box;padding:5px;border:1px solid var(--panel-border,var(--border));border-radius:var(--utility-radius,6px);
   color:var(--panel-ink,var(--ink));background:var(--surface);box-shadow:var(--utility-shadow);
 }
 #it-file-menu [data-branch=inline] {margin:2px 0 4px 16px;padding-inline-start:3px;border-inline-start:1px solid var(--panel-border,var(--border));}
 #it-file-menu .it-menu-row[data-menu-open][aria-expanded=true] {background:var(--hover);}
-@media (max-width:492px){#it-file-menu .it-menu-row[data-menu-open][aria-expanded=true]>.it-menu-arrow svg {rotate:90deg;}}
+#it-file-menu:has([data-branch=inline]) .it-menu-row[data-menu-open][aria-expanded=true]>.it-menu-arrow svg {rotate:90deg;}
 #it-file-menu #export-preview-description {margin:1px 9px 5px;color:var(--panel-muted,var(--muted));font:12px/1.35 var(--ui-font,system-ui,sans-serif);}
 #it-file-menu:focus {outline:0;}
 #it-file-menu [data-menu-page][hidden] {display:none!important;}

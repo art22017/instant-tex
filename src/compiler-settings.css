@@ -1,8 +1,8 @@
-#compiler-settings-dialog.editor-reference-dialog[open] {inline-size:min(490px,calc(100vw - 24px));}
-#compiler-settings-dialog .dialog-heading {min-block-size:45px;padding-inline:16px 12px;}
+#compiler-settings-dialog.editor-reference-dialog[open] {inline-size:min(506px,calc(100vw - 24px));}
+#compiler-settings-dialog .dialog-heading {min-block-size:52px;padding-inline:20px 14px;}
 #compiler-settings-dialog .dialog-heading button {inline-size:28px;block-size:28px;}
 #compiler-settings-dialog .dialog-heading svg {inline-size:16px;block-size:16px;}
-#compiler-settings-dialog .compiler-settings-content {padding:10px 16px 14px;}
+#compiler-settings-dialog .compiler-settings-content {padding:14px 20px 17px;}
 #compiler-settings-dialog p {font:inherit;margin:0;color:var(--ink);}
 #compiler-settings-dialog .compiler-settings-intro,
 #compiler-settings-dialog .compiler-settings-scope,
@@ -15,10 +15,12 @@
 .compiler-settings-executable > label {padding:0 0 3px;color:var(--ink);font-weight:640;font-size:12px;}
 .compiler-settings-engine {
   display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:2px 7px;
-  min-block-size:28px;padding:3px 6px;border-radius:4px;cursor:pointer;
+  min-block-size:36px;padding:5px 10px;border-radius:7px;cursor:pointer;
 }
-.compiler-settings-engine + .compiler-settings-engine {border-block-start:1px solid color-mix(in srgb,var(--border) 60%,transparent);}
-.compiler-settings-engine:has(input:enabled):hover,.compiler-settings-engine:has(input:enabled:checked) {background:var(--hover);}
+.compiler-settings-engine + .compiler-settings-engine {margin-block-start:2px;}
+.compiler-settings-engine:has(input:enabled):hover {background:var(--control-fill);}
+.compiler-settings-engine:has(input:enabled:checked) {background:var(--hover);}
+.compiler-settings-engine:has(input:disabled) span {color:var(--muted);}
 .compiler-settings-engine:has(input:disabled),
 #compiler-settings-dialog .compiler-settings-engine input[type=radio]:disabled {cursor:default;}
 .compiler-settings-engine span {font-weight:540;}
@@ -30,25 +32,25 @@
   border-radius:50%;background:var(--surface);cursor:pointer;
 }
 #compiler-settings-dialog .compiler-settings-engine input[type=radio]:checked {
-  border-color:var(--ink);background:var(--ink);box-shadow:inset 0 0 0 3px var(--surface);
+  border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px var(--surface);
 }
 #compiler-settings-dialog .compiler-settings-engine:has(input:focus-visible) {
-  outline:2px solid var(--utility-focus,var(--ink));outline-offset:-2px;
+  outline:1px solid var(--accent);outline-offset:-1px;
 }
 #compiler-settings-dialog .compiler-settings-engine input[type=radio]:focus-visible {outline:none;}
-.compiler-settings-executable {display:grid;grid-template-columns:minmax(0,1fr);gap:3px;margin-block-start:8px;}
+.compiler-settings-executable {display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin-block-start:15px;}
 .compiler-settings-path-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;min-inline-size:0;}
 #compiler-settings-dialog button[data-ui-action] {
   inline-size:auto;block-size:auto;padding:3px 10px;justify-content:center;white-space:nowrap;max-inline-size:100%;
 }
 #compiler-settings-dialog #compiler-settings-path {
   min-inline-size:0;width:100%;min-block-size:var(--utility-control-height);
-  padding:4px 8px;border:1px solid var(--border);
-  font:500 11px/1.35 var(--editor-font,monospace);
+  padding:5px 10px;border:0;border-bottom:2px solid transparent;
+  font:470 12px/1.35 var(--editor-font,monospace);
 }
 #compiler-settings-path::placeholder {color:var(--muted);opacity:1;}
 #compiler-settings-dialog #compiler-settings-path[aria-invalid=true] {border-color:var(--panel-problem-error,var(--ink));}
-.compiler-settings-path-note {overflow-wrap:anywhere;line-height:1.35;}
+.compiler-settings-path-note {overflow-wrap:anywhere;line-height:1.45;}
 .compiler-settings-path-note code {
   padding:0;background:transparent;color:inherit;margin-inline-start:.35em;
   font:500 11px/1.35 var(--editor-font,monospace);
@@ -60,8 +62,8 @@
 #compiler-settings-dialog .compiler-settings-status:focus-visible {outline:1px solid var(--utility-focus,var(--ink));outline-offset:2px}
 #compiler-settings-dialog .compiler-settings-retry {margin-block-start:6px;}
 .compiler-settings-footer {
-  display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:8px 16px;
-  flex:none;border-block-start:1px solid var(--border);
+  display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:12px 20px;
+  flex:none;border-block-start:1px solid var(--hairline);
 }
 @media (max-width:380px) {
   #compiler-settings-dialog .compiler-settings-content,.compiler-settings-footer {padding-inline:11px;}

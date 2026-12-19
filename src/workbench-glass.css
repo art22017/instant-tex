@@ -5,31 +5,30 @@
 header.toolbar.it-shell {z-index:12;background:var(--surface);border-block-end-color:var(--border);}
 :root.it-native-glass header.toolbar.it-shell {background:transparent;border-block-end-color:transparent;}
 :root.it-native-glass #it-workbench-glass {
-  display:block;position:fixed;inset:0 0 auto;height:calc(var(--it-title-height,50px) + 14px);
-  pointer-events:none;z-index:10;
-  /* Keep moving letterforms fully diffused through the title seam (including
-     tall headings). The taper belongs to the scrolling document, not the
-     control faces. It reaches true zero before the first resting text row. */
-  --it-glass-mask:linear-gradient(to bottom,#000 0 var(--it-title-height,50px),
-    rgb(0 0 0 / .96) calc(100% - 12px),rgb(0 0 0 / .72) calc(100% - 9px),
-    rgb(0 0 0 / .34) calc(100% - 5px),rgb(0 0 0 / .08) calc(100% - 2px),transparent 100%);
+  display:block;position:absolute;inset:0 0 auto;height:calc(var(--it-title-height,50px) + 18px);
+  pointer-events:none;
+  --it-glass-mask:linear-gradient(to bottom,#000 0 42%,#000e 55%,#0009 69%,#0003 84%,transparent 100%);
 }
-#it-workbench-glass::before,#it-workbench-glass::after {
-  content:'';position:absolute;inset:0;pointer-events:none;
-  -webkit-mask-image:var(--it-glass-mask);mask-image:var(--it-glass-mask);
+/* Independent passes on the real scrollports. Fade the strongest blur
+   first so there is no sharp ghost of text across a hard clipping edge.
+   Keep the parent out of its own stacking context so the neutral grain
+   blends with the actual pixels. No color or fill on either blur pass. */
+#it-workbench-glass::before,#it-workbench-glass::after,#it-workbench-glass > span {
+  content:'';position:absolute;inset:0;z-index:10;pointer-events:none;
+  -webkit-mask-image:var(--mask,var(--it-glass-mask));mask-image:var(--mask,var(--it-glass-mask));
 }
 #it-workbench-glass::before {
-  background:color-mix(in srgb,var(--code) 64%,transparent);
-  -webkit-backdrop-filter:blur(var(--it-glass-blur,23px)) saturate(0);
-  backdrop-filter:blur(var(--it-glass-blur,23px)) saturate(0);
+  --mask:linear-gradient(#000 0 68%,#000d 75%,#0006 87%,#0001 96%,transparent);
+  -webkit-backdrop-filter:blur(calc(var(--it-glass-blur) * .14));
+  backdrop-filter:blur(calc(var(--it-glass-blur) * .14));
+}
+#it-workbench-glass > span {
+  -webkit-backdrop-filter:blur(var(--it-glass-blur));
+  backdrop-filter:blur(var(--it-glass-blur));
 }
 #it-workbench-glass::after {
   background:transparent url('./appearance-grain.png') repeat;
-  /* Grain strength is 0..1. Grain is suspended in the glass, not opaque
-     ink: even at full strength it must transmit the optical backdrop
-     and preserve the contrast of labels resting directly on the glass.
-     The mask independently takes both effects to zero. */
-  opacity:calc(.29 * var(--it-glass-grain,.083));
+  mix-blend-mode:overlay;opacity:calc(.65 * var(--it-glass-grain,.083));
 }
 #workspace .source-panel {background:var(--code);}
 #workspace .preview-panel:not(.compile-selected) {background:var(--page);}

@@ -5,16 +5,16 @@
   --it-motion-out:110ms;
   --it-motion-paint:125ms;
   --it-motion-ease:cubic-bezier(.2,.8,.2,1);
-  --utility-shadow:0 4px 15px rgb(0 0 0 / .13);
+  --utility-shadow:0 2px 6px #101c3210,0 12px 40px -8px #101c3233;
 }
-:root[data-theme=dark] {--utility-shadow:0 5px 16px rgb(0 0 0 / .32);}
+:root[data-theme=dark] {--utility-shadow:0 2px 6px #0004,0 16px 50px -6px #0008;}
 
 @keyframes it-open-surface {
   from {translate:0 -4px;}
   to {translate:0 0;}
 }
 @keyframes it-open-dialog {
-  from {translate:0 5px;}
+  from {translate:0 7px;opacity:.5;}
   to {translate:0 0;}
 }
 @keyframes it-open-diagnostics {

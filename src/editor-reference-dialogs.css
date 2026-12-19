@@ -47,7 +47,22 @@ dialog.editor-reference-dialog .reference-dialog-content:focus-visible {
 #template-dialog .template-list button span {color:var(--muted);opacity:1;font-size:12px;}
 
 #help-dialog.editor-reference-dialog[open] {inline-size:min(600px,calc(100vw - 28px));}
-.editor-guide-contents {display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 16px;padding-block-end:9px;border-block-end:1px solid var(--border);}
+.editor-guide-contents {
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;padding-block:0 10px;
+  background:var(--surface);border-block-end:1px solid var(--hairline);
+}
+#help-dialog .editor-guide-contents a {
+  text-decoration:none;border-radius:6px;padding:5px 10px;background:var(--control-fill);color:var(--ink);
+  font:500 12px/1.4 var(--ui-font);
+}
+#help-dialog .editor-guide-contents a:is(:hover,:focus-visible) {background:var(--hover);color:var(--accent);}
+#help-dialog .editor-guide > section {border-color:var(--hairline);padding-block:15px;}
+#help-dialog .editor-guide h3 {font-size:14px;font-weight:600;letter-spacing:-.01em;}
+#help-dialog .editor-guide .guide-keys {row-gap:7px;}
+#help-dialog .editor-guide kbd {
+  background:var(--control-fill);color:var(--ink);font:530 11.5px/1.45 var(--ui-font);
+  padding:2px 6px;border-radius:5px;white-space:nowrap;
+}
 .editor-guide-contents a,.editor-guide .editor-guide-link {
   font:550 12px/1.45 var(--ui-font,system-ui,sans-serif);color:var(--accent);text-decoration:underline;
   text-underline-offset:2px;border-radius:3px;
@@ -60,7 +75,7 @@ dialog.editor-reference-dialog .reference-dialog-content:focus-visible {
 .editor-guide > section:last-child {padding-block-end:0;border-block-end:0;}
 .editor-guide h3 {scroll-margin-block-start:4px;}
 #help-dialog .editor-guide p {margin:5px 0 0;color:var(--ink);font-size:13px;line-height:1.55;}
-#help-dialog .editor-guide kbd,#help-dialog .editor-guide code {background:var(--code);color:var(--ink);}
+#help-dialog .editor-guide code {background:var(--control-fill);color:var(--ink);}
 #help-dialog .editor-guide code {white-space:nowrap;}
 .guide-file-keys {display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 14px;padding:0;margin:7px 0 0;list-style:none;}
 .guide-file-keys li {white-space:nowrap;}

@@ -3,7 +3,7 @@
 /* Sign-in and model choice are not an empty chat. Keep the document visible;
    existing transcripts retain their normal view. */
 #ai-panel.with-codex.connection-only:not(.has-turns){
-  width:360px;bottom:18px;height:auto;min-height:0;max-height:calc(100dvh - 62px);
+  width:360px;bottom:auto;height:auto;min-height:0;max-height:calc(100dvh - 62px);
   border-radius:11px;box-shadow:0 6px 26px var(--screen-shadow,#0002);
 }
 #ai-panel.connection-only .ai-heading{padding-inline:13px 6px}

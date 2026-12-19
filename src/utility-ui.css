@@ -1,8 +1,8 @@
 /* The workbench is the only layer with optical material. A utility is solid,
    and its emphasis comes from the action's role, not the dialog it lives in. */
 :root {
-  --utility-radius:8px;
-  --utility-control-radius:5px;
+  --utility-radius:11px;
+  --utility-control-radius:7px;
   --utility-control-height:32px;
   --utility-shadow:0 9px 28px rgb(0 0 0 / .17);
   --utility-focus:color-mix(in srgb,var(--ink) 74%,var(--surface));
@@ -104,8 +104,8 @@
 .utility-choice-trigger {
   display:flex;align-items:center;justify-content:space-between;gap:7px;inline-size:100%;min-inline-size:0;
   min-block-size:var(--utility-control-height);padding:3px 8px;
-  color:var(--ink);background:var(--utility-field);border:1px solid var(--border);border-radius:var(--utility-control-radius);
-  font:500 12px/1.35 var(--ui-font,system-ui,sans-serif);cursor:pointer;
+  color:var(--ink);background:var(--utility-field);border:0;border-radius:var(--utility-control-radius);
+  font:510 12.5px/1.35 var(--ui-font,system-ui,sans-serif);cursor:pointer;
 }
 .utility-choice-trigger:is(:hover,[aria-expanded=true]) {background:var(--hover);}
 .utility-choice-trigger[aria-disabled=true] {opacity:.68;cursor:default;}

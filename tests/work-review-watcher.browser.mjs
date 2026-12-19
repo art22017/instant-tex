@@ -106,9 +106,10 @@ try {
     }
 
     await at(first);
-    if(layout==='write')await page.getByLabel('Editor layout').selectOption('write');
+    if(layout==='write'){await page.click('#it-view-toggle');await page.click('[data-layout-mode=write]');}
     assert.equal(await page.locator('#workspace').evaluate(e=>e.classList.contains('writing-only')),layout==='write');
-    await activate(page.locator('#ai-toggle'));await page.locator('#codex-model').selectOption('qa-tex');
+    await key.press('Alt+v');await page.getByRole('menuitem',{name:'Ask about the document…',exact:true}).click();
+    await page.click('.codex-models .utility-choice-trigger');await page.getByRole('option',{name:'Synthetic local IPC'}).click();
 
     // A source revision before a proposal arrives invalidates that proposal.
     await send(first);await change(d1,'r1');await at(d1);await propose(stale);

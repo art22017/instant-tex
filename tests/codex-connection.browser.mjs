@@ -132,6 +132,16 @@ try{
   await panel.getByRole('combobox',{name:'Model',exact:true}).focus();
   await page.keyboard.press('ArrowDown');await page.keyboard.press('End');await page.keyboard.press('Enter');
   assert.equal(await draft.inputValue(),'Local unsent draft','a temporarily missing model does not erase the draft');
+  const gear=panel.locator('#ai-settings'),settings=panel.locator('#codex-settings');
+  assert.equal(await settings.isVisible(),false,'the model picker collapses after selection');
+  const box=await gear.boundingBox();
+  await gear.click();assert.equal(await settings.isVisible(),true);
+  assert.deepEqual(await gear.boundingBox(),box,'the gear stays under the pointer');
+  await gear.click();assert.equal(await gear.getAttribute('aria-expanded'),'false');
+  await panel.locator('#ai-current-model').click();await settings.waitFor();
+  await page.keyboard.press('Escape');await settings.waitFor({state:'hidden'});
+  await focus(page,'#ai-question');assert.equal(await draft.inputValue(),'Local unsent draft');
+  await gear.click();
   await panel.getByRole('button',{name:'Sign out',exact:true}).click();await expectCompact();await focus(page,'[data-codex=login]');
   await page.keyboard.press('Escape');await panel.waitFor({state:'hidden'});await focus(page,'.cm-content');
   const calls=await page.evaluate(()=>__codeFixture.calls);

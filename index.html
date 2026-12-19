@@ -120,14 +120,27 @@
 <div id="divider" role="separator" aria-label="Editor width" aria-orientation="vertical" aria-controls="source-pane" aria-valuemin="25" aria-valuemax="75" aria-valuenow="50" aria-valuetext="50%" tabindex="0"></div>
 <section class="preview-panel">
   <div hidden><span id="zoom-label">100%</span><button id="focus" type="button" aria-pressed="false" aria-controls="workspace">Output only</button></div>
-  <div id="preview-scroll" role="region" aria-label="Instant view" tabindex="0"><article id="paper"><div id="rendered"></div><div id="preview-empty" hidden><p class="instant-empty-title">No typeset content yet</p><p>Type in the document body to see it here.</p><button id="preview-edit" type="button">Focus editor</button></div></article></div>
+  <div id="preview-scroll" role="region" aria-label="Instant view" tabindex="0"><article id="paper"><div id="rendered"></div><div id="preview-empty" hidden>
+      <span class="empty-proof" aria-hidden="true" data-icon="analysis"></span>
+      <p class="instant-empty-title">Instant preview</p>
+      <p>Start writing to see your document here.</p>
+      <div class="empty-actions">
+        <button id="preview-edit" type="button"><span data-icon="write"></span>Focus editor</button>
+        <button id="preview-templates" type="button"><span data-icon="new"></span>New from template<kbd>Ctrl N</kbd></button>
+        <button id="preview-commands" type="button"><span data-icon="commands"></span>Find a command<kbd>Ctrl Shift P</kbd></button>
+      </div>
+    </div></article></div>
 </section></div></main>
 <noscript><p class="it-script-required">Instant TeX needs JavaScript. Enable it and reload the page to use the editor.</p></noscript>
 <button id="selection-ai" title="Ask about or edit this selection" aria-label="Ask about selection" hidden><span data-icon="ai"></span>Ask about selection</button>
 <button id="ai-toggle" data-icon="aiChat" title="Ask or propose an edit" aria-label="Ask or propose an edit" aria-controls="ai-panel" aria-expanded="false" hidden></button>
 <aside id="ai-panel" aria-label="ChatGPT" hidden>
   <div class="ai-heading"><strong>ChatGPT</strong><button id="ai-new" data-icon="chat" title="New chat" aria-label="New chat"></button><button id="ai-history-toggle" data-icon="history" title="Chat history" aria-label="Chat history"></button><button id="ai-settings" data-icon="settings" title="ChatGPT connection" aria-label="ChatGPT connection"></button><div class="ai-modes" role="tablist" aria-label="Assistant mode"><button id="ai-ask-mode" role="tab" aria-selected="true">Ask</button><button id="ai-work-mode" role="tab" aria-selected="false" disabled>Work</button></div><button id="ai-close" data-icon="close" title="Close" aria-label="Close assistant"></button></div>
-  <div id="ai-selection" hidden></div>
+  <div id="ai-context" hidden>
+    <span id="ai-scope"></span>
+    <button id="ai-current-model" type="button" aria-controls="codex-settings"></button>
+  </div>
+  <details id="ai-selection" hidden><summary></summary><div class="selection-excerpt" tabindex="0"></div></details>
   <div id="ai-history" hidden></div>
   <div id="ai-answer" aria-live="off"></div>
   <div class="ai-answer-tools"><span id="ai-status" role="status"></span><button id="ai-copy" data-icon="copy" title="Copy response" aria-label="Copy response" disabled></button><button id="ai-stop" data-icon="stop" type="button" title="Stop" aria-label="Stop response" hidden></button></div>
@@ -137,7 +150,7 @@
 <div id="save-announcement" class="utility-visually-hidden" role="status"></div>
 <dialog id="autocomplete-dialog" aria-labelledby="autocomplete-heading">
   <div class="autocomplete-top">
-    <div class="dialog-heading"><h2 id="autocomplete-heading">Inline suggestions</h2><button id="autocomplete-close" type="button" data-icon="close" aria-label="Close inline suggestions"></button></div>
+    <div class="dialog-heading"><h2 id="autocomplete-heading" tabindex="-1" autofocus>Inline suggestions</h2><button id="autocomplete-close" type="button" data-icon="close" aria-label="Close inline suggestions"></button></div>
     <div id="autocomplete-state" role="status">Checking model files…</div>
     <div class="autocomplete-actions">
       <button id="autocomplete-folder" type="button">Open model folder</button>
@@ -201,6 +214,10 @@
       <h3 id="guide-navigation" tabindex="-1">Navigate</h3>
       <p>Click an equation or double-click a paragraph in Instant to jump to its source. The source caret briefly marks the matching Instant block.</p>
       <dl class="guide-keys">
+        <div><dt><kbd>Ctrl+Shift+P</kbd></dt><dd>Find a command or switch to an open file.</dd></div>
+        <div><dt><kbd>Ctrl+F</kbd> or <kbd>Ctrl+H</kbd></dt><dd>Find or replace text in the source. Backslashes are literal.</dd></div>
+        <div><dt><kbd>Ctrl+G</kbd></dt><dd>Jump to a source line.</dd></div>
+        <div><dt><kbd>Ctrl+W</kbd></dt><dd>Close the current tab.</dd></div>
         <div><dt><kbd>F10</kbd> or <kbd>Alt+F</kbd></dt><dd>Open the main menu.</dd></div>
         <div><dt><kbd>Alt+V</kbd></dt><dd>Open Tool windows in the main menu.</dd></div>
         <div><dt><kbd>Ctrl+Shift+F</kbd></dt><dd>Temporarily expand the output. <kbd>Esc</kbd> returns.</dd></div>

@@ -18,8 +18,8 @@ function make(document, tag, attrs = {}, label) {
 }
 const fileItems = [
   ['new','New document…','Ctrl+N'], ['open','Open file…','Ctrl+O'],
-  ['example','Open an example'],
   ['save','Save','Ctrl+S'], ['save-as','Save as…','Ctrl+Shift+S'],
+  ['example','Open an example'],
 ];
 const menuGlyphs = {'appearance-toggle':'appearance','ai-toggle':'assistant','insert-resource':'attachment',
   'source-content-jump':'bodyJump','autocomplete-toggle':'textSuggestion'};
@@ -154,7 +154,7 @@ export function installWindowChrome({toast = () => {}, beforeClose = async () =>
     typeset.setAttribute('aria-busy',String(here));
     typeset.setAttribute('aria-disabled',String(!!busy));
     const description=here?'Compiling this document.':busy?'Another document is compiling.':failed?
-      (count?'Last build failed with '+count+(count===1?' error.':' errors.')+' See Problems.':'Last build failed. See Problems.'):current?'PDF is ready for the current source. Select PDF to read it.':'Compile using local LaTeX packages.';
+      (count?'Last PDF build: '+count+(count===1?' error.':' errors.')+' Open Problems for details.':'Last build failed. See Problems.'):current?'PDF is ready for the current source. Select PDF to read it.':'Compile using local LaTeX packages.';
     typeset.title='Compile PDF (F5). '+description;
     typeset.setAttribute('aria-description',description);
   }
@@ -172,8 +172,8 @@ export function installWindowChrome({toast = () => {}, beforeClose = async () =>
   // is their only public entry, not a row of duplicate tiny toolbar icons.
   const auxiliary=make(document,'div',{hidden:''});
   auxiliary.append($('appearance-toggle').closest('.appearance-menu'),$('autocomplete-toggle'),$('theme-toggle'));
-  toolbar.append(auxiliary,drag);if(layout)toolbar.append(layout);
-  toolbar.append(output,primary);
+  toolbar.append(auxiliary,drag,output,primary);
+  if(layout)toolbar.append(layout);
   // One zoom field replaces three permanent controls. It follows the stored
   // zoom and Ctrl+wheel, including imported values outside the 10% presets.
   const zoomLabel=$('zoom-label');
@@ -193,7 +193,7 @@ export function installWindowChrome({toast = () => {}, beforeClose = async () =>
     zoomLabel.before(zoom);
   }
   const glass=make(document,'div',{id:'it-workbench-glass','aria-hidden':'true'});
-  document.body.append(glass);
+  glass.append(make(document,'span'));document.body.append(glass);
   // Keep the command wired for keyboard and text-selection use without a
   // persistent overlay that steals the bottom-right of the document.
   $('ai-toggle').hidden=true;

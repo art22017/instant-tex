@@ -28,6 +28,15 @@ export function mountZoomStepper({host,field,kind,fitPercent=()=>null}){
   let fit=null;if(pdf){
     fit=create('button','zoom-fit');fit.type='button';fit.setAttribute('aria-controls',zone);fit.append(glyph(Check),doc.createTextNode('Fit page width'));host.append(fit);
   }
+  const presets=create('div','zoom-presets');
+  presets.setAttribute('role','group');presets.setAttribute('aria-label',kind+' zoom presets');
+  const choices=(pdf?[75,100,125,150]:[80,100,125,150]).map(n=>{
+    const button=create('button','zoom-preset');button.type='button';
+    button.setAttribute('aria-controls',zone);button.textContent=n+'%';
+    button.onclick=()=>apply(n);presets.append(button);
+    return {button,n};
+  });
+  host.append(presets);
   let editing=false;
   const value=()=>pdf?(field.value==='fit'?fitPercent():Math.round(Number(field.value)*100)):Number(field.value);
   const atFit=()=>pdf&&field.value==='fit';
@@ -41,6 +50,7 @@ export function mountZoomStepper({host,field,kind,fitPercent=()=>null}){
     down.disabled=!known||stepZoom(n,steps,-1)===undefined;
     up.disabled=!known||stepZoom(n,steps,1)===undefined;
     if(fit)fit.setAttribute('aria-pressed',String(atFit()));
+    for(const choice of choices)choice.button.setAttribute('aria-pressed',String(!atFit()&&choice.n===n));
   }
   function apply(n){
     const next=n==='fit'?'fit':String(pdf?n/100:n);

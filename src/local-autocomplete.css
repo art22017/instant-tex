@@ -2,16 +2,19 @@
 #autocomplete-toggle::before{content:'';width:5px;height:5px;background:var(--muted);border-radius:50%}
 #autocomplete-toggle.active::before{background:var(--accent)}
 #autocomplete-dialog {
-  max-width:440px;padding:0;overflow:auto;overscroll-behavior:contain;
+  width:min(450px,calc(100vw - 24px));max-width:none;padding:0;overflow:auto;overscroll-behavior:contain;
 }
 .autocomplete-top {
-  position:sticky;inset-block-start:0;z-index:1;padding:13px 16px 12px;
-  background:var(--surface);border-block-end:1px solid var(--border);
+  position:sticky;inset-block-start:0;z-index:1;padding:12px 20px 16px;
+  background:var(--surface);border-block-end:1px solid var(--hairline);
 }
 #autocomplete-dialog .dialog-heading {margin:0 0 7px;}
-#autocomplete-dialog .dialog-heading h2 {margin:0;}
+#autocomplete-dialog .dialog-heading h2 {margin:0;font:610 16px/1.35 var(--ui-font);letter-spacing:-.02em;}
+#autocomplete-dialog .dialog-heading h2:focus {outline:0;}
+#autocomplete-dialog .autocomplete-actions button {border:0;}
+#autocomplete-dialog .autocomplete-actions #autocomplete-folder:not(:hover) {background:var(--control-fill);color:var(--ink);}
 #autocomplete-close {align-self:center;}
-.autocomplete-body {padding:10px 16px 12px;}
+.autocomplete-body {padding:14px 20px 16px;}
 #autocomplete-dialog p {margin:0;font-size:12px;line-height:1.45;}
 #autocomplete-dialog .autocomplete-field {
   display:flex;justify-content:space-between;align-items:center;gap:10px;
@@ -22,7 +25,7 @@
 }
 #autocomplete-dialog .utility-choice {width:120px;max-width:45%;}
 #autocomplete-dialog input[type=number] {
-  width:68px;min-block-size:var(--utility-control-height,32px);border:1px solid var(--border);
+  width:120px;max-width:45%;min-block-size:var(--utility-control-height,32px);border:0;
 }
 #autocomplete-dialog small {display:block;font-size:11px;line-height:1.4;color:var(--muted);}
 .autocomplete-actions {display:flex;flex-wrap:wrap;gap:7px;margin-block-start:7px;}
@@ -40,7 +43,7 @@
 }
 #autocomplete-dialog .autocomplete-checkbox input {width:15px;height:15px;margin:0;accent-color:var(--accent);}
 #autocomplete-dialog .autocomplete-shortcuts {
-  display:flex;flex-wrap:wrap;gap:4px 11px;margin-block-start:8px;padding-block-start:7px;border-block-start:1px solid var(--border);color:var(--muted);
+  display:flex;flex-wrap:wrap;gap:6px 14px;margin-block-start:14px;padding-block-start:12px;border-block-start:1px solid var(--hairline);color:var(--muted);
 }
 #autocomplete-dialog .autocomplete-shortcuts span {white-space:nowrap;}
 

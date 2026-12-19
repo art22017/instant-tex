@@ -53,13 +53,14 @@ try{
   },{tabs,theme});
   await page.goto(origin);
   await page.locator('#it-file-toggle').waitFor();
-  if(width<=450)await page.locator('#workspace-layout-select').selectOption('write');
+  if(width<=450){await page.click('#it-view-toggle');await page.click('[data-layout-mode=write]');}
   const editor=page.locator('.cm-content');await editor.focus();
   await page.keyboard.press('Control+Home');await page.keyboard.press('ArrowDown');await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Home');await page.keyboard.press('Shift+End');
   assert.equal(await page.evaluate(()=>{const e=instantDebug.editor, r=e.state.selection.main;return e.state.doc.sliceString(r.from,r.to);}),old);
   await page.locator('#selection-ai').click();
-  await page.locator('#codex-model').selectOption('sample-only');
+  await page.click('.codex-models .utility-choice-trigger');
+  await page.getByRole('option',{name:'Демонстрация без входа'}).click();
   await page.locator('#ai-work-mode').click();
   await page.locator('#ai-question').fill('Запиши, как мы считали период, покороче.');
   await page.locator('#ai-send').click();

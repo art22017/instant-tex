@@ -100,6 +100,8 @@ export function mountDocumentTabs({list, closes, panel, activate, close}) {
     label.setAttribute('aria-keyshortcuts','Delete');
     label.onclick=event=>activate(tab,event.detail===0?'tab':'editor');
     label.onfocus=()=>setEntry(tab);
+    label.onmousedown=event=>{if(event.button===1)event.preventDefault();};
+    label.onauxclick=event=>{if(event.button===1){event.preventDefault();void close(tab,{keepActive:tab!==selectedTab});}};
     label.onkeydown=event=>{
       if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.isComposing)return;
       const index=tabs.indexOf(tab),last=tabs.length-1;

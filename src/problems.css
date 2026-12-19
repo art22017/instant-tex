@@ -2,7 +2,7 @@
 #problems-panel {flex:0 0 auto;min-inline-size:0;max-block-size:clamp(100px,28dvh,244px);
   display:flex;flex-direction:column;background:var(--surface,#f6f7f5);color:var(--ink,#26372f);
   border-block-start:1px solid var(--border,#b6c1bc);font:13px/1.45 var(--ui-font,system-ui,sans-serif)}
-.problem-head {flex-shrink:0;display:flex;align-items:center;gap:6px;min-height:31px;
+.problem-head {flex-shrink:0;display:flex;align-items:center;gap:6px;min-height:30px;
   padding-inline:8px 4px;border-bottom:1px solid var(--border,#b6c1bc)}
 .problem-tabs {display:flex;flex:1;align-self:stretch;gap:6px;min-inline-size:0}
 #problems-panel button {font:inherit;color:inherit}
@@ -23,8 +23,8 @@
 .problem-scroll {min-height:0;flex:1;overflow:auto;overscroll-behavior:contain}
 .problem-group {font:600 11px/1.5 var(--ui-font,system-ui,sans-serif);color:var(--muted,#45544d);margin:7px 14px 0}
 #problems-panel .problem-item {display:grid;grid-template-columns:14px minmax(0,1fr);gap:6px;justify-content:initial;
-  width:100%;height:auto;min-height:29px;align-items:start;padding:5px 10px;border:0;border-radius:0;text-align:left;background:transparent;
-  font:12px/1.4 var(--ui-font,system-ui,sans-serif)}
+  width:100%;height:auto;min-height:29px;align-items:start;padding:3px 10px;border:0;border-radius:0;text-align:left;background:transparent;
+  font:12px/1.3 var(--ui-font,system-ui,sans-serif)}
 #problems-panel button.problem-item:is(:hover,[data-pdf-error-line]:focus) {background:var(--hover,#e1e4e0)}
 /* One navigable row. Its location is metadata, not a second blue link.
    A single, high-contrast keyboard bar marks the full target. */
