@@ -50,7 +50,6 @@ button:hover {background:var(--hover)}
 #divider,.tool-separator {background:var(--border)}
 .cm-scroller {scrollbar-color:var(--border) var(--code)}
 .cm-editor .cm-cursor {border-left-color:var(--ink)!important}
-.cm-editor .cm-activeLine,.cm-editor .cm-activeLineGutter {background:color-mix(in srgb,var(--ink) 4%,transparent)!important}
 .cm-editor .cm-selectionBackground {background:var(--selected)!important}
 .cm-editor .cm-tooltip {background:var(--surface)!important;color:var(--ink)!important;border-color:var(--border)!important}
 .cm-editor .cm-completionDetail,.cm-editor .cm-completionSection {color:var(--muted)!important}

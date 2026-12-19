@@ -36,16 +36,12 @@
     --it-pair-inline-shadow:0 2px var(--it-pair-underline);
     --it-pair-display-shadow:0 3px var(--it-pair-underline);
   }
-  #workspace .cm-editor[data-source-cue-formula] .cm-lineNumbers .cm-activeLineGutter {
-    box-shadow:inset -2px 0 var(--instant-accent,var(--accent));
-  }
   #workspace #rendered > .render-block[data-source-cue]:has(.instant-issue-control:not([hidden]))::before {
     inset-inline-start:auto;inset-inline-end:-8px;
   }
 }
 @media screen and (forced-colors:active) {
   #workspace #rendered > .render-block[data-source-cue]::before {background:Highlight;forced-color-adjust:none;}
-  #workspace .cm-editor[data-source-cue-formula] .cm-lineNumbers .cm-activeLineGutter {color:Highlight;}
   #workspace #rendered .katex[data-it-paired-formula] {outline:1px solid Highlight;outline-offset:2px;}
   #workspace #rendered .katex-display .katex[data-it-paired-formula] {outline:none;}
   #workspace #rendered .katex-display .katex[data-it-paired-box]::before {outline:1px solid Highlight;outline-offset:3px;}

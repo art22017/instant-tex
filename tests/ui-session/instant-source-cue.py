@@ -91,7 +91,7 @@ def main():
                 if custom:assert ' 0px 2px 0px 0px' in ink[2] and ' 0px -2px' not in ink[2],ink
                 expect(g.locator(FORMULA)).to_have_count(1)
                 expect(g.locator(SOURCE_MARK)).to_have_count(1)
-                assert g.locator(SOURCE_MARK).evaluate('n=>getComputedStyle(n).boxShadow')!='none'
+                assert g.locator(SOURCE_MARK).evaluate('n=>getComputedStyle(n).boxShadow')=='none'
                 assert para.locator('p').evaluate('e=>getComputedStyle(e).textWrap')=='pretty'
                 if opt.out:g.screenshot(path=str(opt.out/f'{stem}-source-to-preview.png'))
                 g.wait_for_timeout(3100)

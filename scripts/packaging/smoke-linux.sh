@@ -10,7 +10,7 @@ bin=$(find "$root/usr/bin" -maxdepth 1 -type f -executable | head -1)
 test -n "$bin"
 # --version exits before creating a GUI or loading the personal workspace.
 out=$(HOME="$scratch/home" XDG_CONFIG_HOME="$scratch/home/.config" "$bin" --version)
-printf '%s\n' "$out"; case "$out" in 'Instant TeX 1.2.0'*) ;; *) exit 1;; esac
+printf '%s\n' "$out"; case "$out" in 'Instant TeX 1.2.1'*) ;; *) exit 1;; esac
 if find "$root" \( -iname codex -o -iname tectonic -o -iname "*.gguf" \) -print -quit | grep -q .; then
   echo "Unexpected external tool or model in the installer" >&2
   exit 1

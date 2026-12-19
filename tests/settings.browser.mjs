@@ -57,6 +57,11 @@ try{
   assert.equal(gutter.rule,'1px');
   assert.ok(gutter.gap>=36);
   assert.ok(gutter.continuous);
+  await $('.cm-lineNumbers .cm-activeLineGutter').hover();
+  const activeFill=await $('.cm-activeLine').evaluate(n=>getComputedStyle(n).backgroundColor);
+  assert.notEqual(activeFill,'rgba(0, 0, 0, 0)');
+  assert.equal(await $('.cm-lineNumbers .cm-activeLineGutter').evaluate(n=>getComputedStyle(n).backgroundColor),activeFill);
+  assert.equal(await $('.cm-tex-scope-fold .cm-activeLineGutter').evaluate(n=>n.offsetWidth),0);
   const split=$('#divider'),grip=()=>split.evaluate(el=>Number(getComputedStyle(el,'::after').opacity));
   const bounds=await split.boundingBox(),mid=bounds.y+bounds.height/2;
   await page.mouse.move(100,mid);assert.equal(await grip(),0);

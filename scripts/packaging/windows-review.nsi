@@ -18,7 +18,7 @@ Unicode true
 !define PRODUCT "Instant TeX Preview"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\InstantTeXReview"
 !define WV2 "Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
-Name "${PRODUCT} 1.2.0"
+Name "${PRODUCT} 1.2.1"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\Instant TeX Preview"
 RequestExecutionLevel user
@@ -26,10 +26,10 @@ SetCompressor /SOLID lzma
 SetCompressorDictSize 16
 Icon "${ROOT}/assets/icon.ico"
 UninstallIcon "${ROOT}/assets/icon.ico"
-VIProductVersion 1.2.0.0
+VIProductVersion 1.2.1.0
 VIAddVersionKey "ProductName" "Instant TeX Preview"
-VIAddVersionKey "ProductVersion" "1.2.0"
-VIAddVersionKey "FileVersion" "1.2.0.0"
+VIAddVersionKey "ProductVersion" "1.2.1"
+VIAddVersionKey "FileVersion" "1.2.1.0"
 VIAddVersionKey "FileDescription" "Instant TeX x64 per-user setup"
 VIAddVersionKey "LegalCopyright" "Project authors; see included licenses"
 !insertmacro MUI_PAGE_WELCOME
@@ -88,7 +88,7 @@ Section "Instant TeX" Main
  CreateShortcut "$SMPROGRAMS\Instant TeX Preview\Instant TeX Preview.lnk" "$INSTDIR\InstantTeX.exe"
  CreateShortcut "$SMPROGRAMS\Instant TeX Preview\Read me.lnk" "$INSTDIR\INSTALL-WINDOWS.txt"
  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "Instant TeX Preview (x64)"
- WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "1.2.0"
+ WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "1.2.1"
  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\InstantTeX.exe,0"
  WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
