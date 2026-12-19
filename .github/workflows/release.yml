@@ -69,8 +69,6 @@ jobs:
       - name: Test frontend behavior
         shell: bash
         run: node --test tests/*.test.mjs tests/*.test.js
-      - name: Verify and stage optional local engines
-        run: python scripts/packaging/prepare-sidecars.py --platform ${{ matrix.tool_os }}
       - name: Build Rust application and installer
         run: npm run tauri -- build --ci --bundles ${{ matrix.bundle }} --config src-tauri/bundle-${{ matrix.tool_os }}.json
         env:

@@ -46,13 +46,9 @@ try {
  $version=Get-Content -Raw $o
  if($p.ExitCode -ne 0 -or $version -notmatch [Regex]::Escape("Instant TeX $ExpectedVersion")){throw 'Installed binary did not report the expected release version'}
  if($ExpectedRevision -and $version -notmatch [Regex]::Escape($ExpectedRevision)){throw 'Installed binary did not report the exact build revision'}
- $checks=@(@('tectonic.exe','99ffcfdbf1ebf8bdda9e791942e3d06aedb12463fddc33f07de6f5211c8bf08d','0.17.0'),@('codex.exe','6eec5fe53d543a96e588e4c21810824b31154770dea9dac1ad2c1d9c8a177c42','0.178.0'))
- foreach($check in $checks){
-  $f=Join-Path $install "tools/$($check[0])"
-  if(!(Test-Path $f) -or (Get-FileHash $f -Algorithm SHA256).Hash.ToLowerInvariant() -ne $check[1]){throw "Missing or changed bundled $($check[0])"}
-  $v=& $f --version
-  if($LASTEXITCODE -ne 0 -or "$v" -notmatch [Regex]::Escape($check[2])){throw "Unusable $($check[0]): $v"}
- }
+ $extra=Get-ChildItem -LiteralPath $install -Recurse -File | Where-Object { $_.Name -in "codex.exe","tectonic.exe" -or $_.Extension -eq ".gguf" }
+ if($extra){throw "Unexpected external tool or model in the installation: $($extra.FullName)"}
+ if(!(Test-Path -LiteralPath (Join-Path $install "notices/UI-COMPONENT-LICENSES.txt"))){throw "Missing UI notices"}
  if(Test-Path (Join-Path $profile 'InstantTeX/workspace.json')){throw 'Noninteractive check created a workspace'}
  Write-Host "Verified same-product upgrade 1.0.1 → $ExpectedVersion, one registration, existing directory and preferences preserved. $version"
 }finally{

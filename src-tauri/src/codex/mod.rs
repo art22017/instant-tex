@@ -1,4 +1,5 @@
 //! Explicit, tool-free Ask and Work through the official Codex app server.
+mod installation;
 mod session;
 mod wire;
 mod work;

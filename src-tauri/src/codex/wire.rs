@@ -1,10 +1,9 @@
 //! The official Codex CLI owns authentication. No token files are read by Instant TeX.
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 use std::{
     ffi::OsStr,
     fs,
-    io::{BufRead, BufReader, Read, Write},
+    io::{BufRead, BufReader, Write},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::mpsc::{self, Receiver, SyncSender, TryRecvError},
@@ -12,16 +11,8 @@ use std::{
 };
 
 pub(super) const DISCONNECTED: &str = "Lost the local Codex connection. Sign in again.";
-const NOT_INSTALLED: &str =
-    "Codex CLI not found. Install the official Codex CLI 0.178.0, then sign in again.";
-const UNSUPPORTED: &str =
-    "Codex did not confirm the isolated profile. Use the official Codex CLI 0.178.0.";
-const UNSUPPORTED_PLATFORM: &str =
-    "This build supports Codex on x64 Windows and Linux only.";
-const INVALID_INSTALLED: &str =
-    "Install the official x64 Codex CLI 0.178.0 to use ChatGPT.";
-const INVALID_BUNDLED: &str =
-    "The bundled Codex executable failed its integrity check. Reinstall Instant TeX from a trusted source.";
+const NOT_INSTALLED: &str = "Could not start the official native Codex CLI.";
+const UNSUPPORTED: &str = "Codex did not confirm the isolated profile. Update the official Codex CLI.";
 const MAX_FRAME: usize = 4 * 1024 * 1024;
 
 pub(super) const SETTINGS: &[&str] = &[
@@ -57,110 +48,6 @@ fn system() -> Result<PathBuf, String> {
     std::env::var_os("SystemRoot")
         .map(|root| PathBuf::from(root).join("System32"))
         .ok_or_else(|| NOT_INSTALLED.into())
-}
-
-#[cfg(windows)]
-fn installed_executable() -> Result<PathBuf, String> {
-    let bin = ["LOCALAPPDATA", "ProgramFiles"]
-        .into_iter()
-        .filter_map(std::env::var_os)
-        .map(PathBuf::from)
-        .flat_map(|base| {
-            [
-                base.join(r"Programs\OpenAI\Codex\bin\codex.exe"),
-                base.join(r"OpenAI\Codex\bin\codex.exe"),
-            ]
-        })
-        .find(|path| path.is_absolute() && path.is_file())
-        .ok_or(NOT_INSTALLED)?;
-    fs::canonicalize(bin).map_err(|_| NOT_INSTALLED.into())
-}
-
-#[cfg(unix)]
-fn installed_executable() -> Result<PathBuf, String> {
-    use std::os::unix::fs::PermissionsExt;
-    // These locations are absolute and independent of PATH/current document.
-    let user = std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/bin/codex"));
-    user.into_iter()
-        .chain(["/usr/local/bin/codex", "/usr/bin/codex"].map(PathBuf::from))
-        .filter(|path| path.is_absolute())
-        .filter_map(|path| fs::canonicalize(path).ok())
-        .find(|path| {
-            fs::metadata(path).ok().is_some_and(|m| {
-                let mode = m.permissions().mode();
-                m.is_file() && mode & 0o111 != 0 && mode & 0o022 == 0
-            })
-        })
-        .ok_or_else(|| NOT_INSTALLED.into())
-}
-
-#[cfg(not(any(unix, windows)))]
-fn installed_executable() -> Result<PathBuf, String> {
-    Err(NOT_INSTALLED.into())
-}
-
-fn bundled_executable(resources: Option<&Path>) -> Result<Option<PathBuf>, String> {
-    let name = if cfg!(windows) { "codex.exe" } else { "codex" };
-    let sibling = std::env::current_exe()
-        .ok()
-        .and_then(|p| p.parent().map(Path::to_path_buf));
-    for base in resources.map(Path::to_path_buf).into_iter().chain(sibling) {
-        let path = base.join("tools").join(name);
-        if path.try_exists().map_err(|_| NOT_INSTALLED)? {
-            let path = fs::canonicalize(path).map_err(|_| NOT_INSTALLED)?;
-            return Ok(Some(path));
-        }
-    }
-    Ok(None)
-}
-
-fn bundle_digest() -> Option<&'static str> {
-    if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
-        // Official codex 0.178.0 Windows x64 release payload.
-        Some("6eec5fe53d543a96e588e4c21810824b31154770dea9dac1ad2c1d9c8a177c42")
-    } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
-        // Official codex 0.178.0 Linux x64 release payload.
-        Some("fd1a66f8a2b9da897fab5da8918ed8fa34c821e16ab15c1ecf3dc82dce89d3f4")
-    } else {
-        None
-    }
-}
-
-fn verified_executable(
-    bundled: Option<PathBuf>,
-    find_installed: impl FnOnce() -> Result<PathBuf, String>,
-    expected: &str,
-) -> Result<PathBuf, String> {
-    let (exe, error) = match bundled {
-        Some(path) => (path, INVALID_BUNDLED),
-        None => (find_installed()?, INVALID_INSTALLED),
-    };
-    verify_digest(&exe, expected).map_err(|()| error)?;
-    Ok(exe)
-}
-
-fn verify_digest(path: &Path, expected: &str) -> Result<(), ()> {
-    if expected.len() != 64 || !expected.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(());
-    }
-    let mut file = fs::File::open(path).map_err(|_| ())?;
-    let metadata = file.metadata().map_err(|_| ())?;
-    if !metadata.is_file() || metadata.len() > 650 * 1024 * 1024 {
-        return Err(());
-    }
-    let mut digest = Sha256::new();
-    let mut buffer = [0; 65_536];
-    loop {
-        let n = file.read(&mut buffer).map_err(|_| ())?;
-        if n == 0 {
-            break;
-        }
-        digest.update(&buffer[..n]);
-    }
-    if !format!("{:x}", digest.finalize()).eq_ignore_ascii_case(expected) {
-        return Err(());
-    }
-    Ok(())
 }
 
 pub(super) const DEVICE_URL: &str = "https://auth.openai.com/codex/device";
@@ -239,10 +126,7 @@ pub(super) struct Wire {
 
 impl Wire {
     pub(super) fn open(resources: Option<&Path>) -> Result<Self, String> {
-        let pinned = bundle_digest().ok_or(UNSUPPORTED_PLATFORM)?;
-        let executable =
-            verified_executable(bundled_executable(resources)?, installed_executable, pinned)?;
-        Self::spawn(&executable)
+        Self::spawn(&super::installation::locate(resources)?)
     }
 
     pub(super) fn spawn(exe: &Path) -> Result<Self, String> {
@@ -393,40 +277,6 @@ fn read_frame(reader: &mut impl BufRead) -> Result<Option<Value>, ()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn bundled_and_installed_candidates_require_the_same_pinned_digest() {
-        let profile = Profile::new().unwrap();
-        let bundle = profile.workdir().join("bundled");
-        let installed = profile.workdir().join("installed");
-        fs::write(&bundle, b"hello").unwrap();
-        fs::write(&installed, b"hello").unwrap();
-        let pin = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
-        assert!(verify_digest(&bundle, "").is_err());
-        assert_eq!(
-            verified_executable(Some(bundle.clone()), || panic!("prefer bundle"), pin).unwrap(),
-            bundle
-        );
-        assert_eq!(
-            verified_executable(None, || Ok(installed.clone()), pin).unwrap(),
-            installed
-        );
-        fs::write(&bundle, b"changed").unwrap();
-        assert_eq!(
-            verified_executable(
-                Some(bundle),
-                || panic!("a corrupt bundle cannot fall back"),
-                pin
-            )
-            .unwrap_err(),
-            INVALID_BUNDLED
-        );
-        fs::write(&installed, b"wrong version").unwrap();
-        assert_eq!(
-            verified_executable(None, || Ok(installed), pin).unwrap_err(),
-            INVALID_INSTALLED
-        );
-    }
-
     #[test]
     fn bounded_jsonl_reader_rejects_oversized_invalid_and_incomplete_frames() {
         let long = [vec![b' '; MAX_FRAME], b"{}\n".to_vec()].concat();

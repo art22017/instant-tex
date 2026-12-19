@@ -63,7 +63,7 @@ can also mean valid LaTeX that the live renderer cannot display.
 
 LOCAL INLINE SUGGESTIONS (OPTIONAL)
 
-In the app menu, open Autocomplete…, then Open model folder. Copy
+In Settings, open Inline suggestions, then Open model folder. Copy
 qwen-base-q4_k_m.gguf (Qwen2.5-Coder 1.5B Base) and the matching
 tokenizer.json into that folder. Once both files are found, choose Start
 yourself. Finding the files does not validate them. CPU is available;
@@ -73,16 +73,12 @@ model automatically.
 
 CHATGPT (OPTIONAL)
 
-App Only does not include Codex. Install only the official native x64
-Codex CLI 0.178.0, which provides the App Server:
-https://github.com/openai/codex/releases/tag/rust-v0.178.0
-Check the extracted executable's SHA-256:
-Windows codex.exe      6eec5fe53d543a96e588e4c21810824b31154770dea9dac1ad2c1d9c8a177c42
-Linux musl codex       fd1a66f8a2b9da897fab5da8918ed8fa34c821e16ab15c1ecf3dc82dce89d3f4
-On Windows put codex.exe in tools next to InstantTeX.exe; create the
-folder if needed. On Linux put the executable at ~/.local/bin/codex
-(or /usr/local/bin/codex or /usr/bin/codex). A different PATH entry alone
-is not sufficient. The app checks the hash and rejects other versions.
+Install the official native x64 Codex CLI 0.177.3 or later separately.
+Windows checks the OpenAI signature on codex.exe in the standard OpenAI
+installation folders, tools next to the app or a local directory on PATH.
+On Linux use ~/.local/bin/codex, /usr/local/bin/codex or /usr/bin/codex.
+Use a native executable in a directory writable only by its owner.
+The app checks the server version and isolated profile before sign-in.
 
 Use Menu → Ask about the document…, sign in through the ChatGPT
 device-code flow and select a model your account can use. Model access depends on

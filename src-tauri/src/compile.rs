@@ -73,7 +73,7 @@ pub async fn dispatch(app: tauri::AppHandle, command: &str, v: Value) -> Result<
         "tex-info" | "tex-engines" => {
             let root=app.state::<crate::State>().root.clone();let lookup=search(&app);let list=command=="tex-engines";
             tauri::async_runtime::spawn_blocking(move||{
-                match catalog::load(&root){
+                match lookup.load(&root){
                     Ok(choice)=>Ok(if list{lookup.catalog(&choice)}else{lookup.info(&choice)}),
                     Err(message) if list=>{
                         // Let the owner repair corrupt settings. Actual builds fail closed
@@ -113,7 +113,7 @@ pub async fn dispatch(app: tauri::AppHandle, command: &str, v: Value) -> Result<
             let job = SESSION.begin(target)?;
             tauri::async_runtime::spawn_blocking(move || -> Result<Value, String> {
                 let mut v = v;
-                let choice=catalog::load(&root)?;
+                let choice=lookup.load(&root)?;
                 let selected=lookup.resolve(&choice)?;
                 if allow_downloads&&selected.program!=core::Program::Tectonic{return Err("System LaTeX engines use only local packages.".into());}
                 let text = v["text"].take();

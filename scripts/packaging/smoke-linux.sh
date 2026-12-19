@@ -11,5 +11,9 @@ test -n "$bin"
 # --version exits before creating a GUI or loading the personal workspace.
 out=$(HOME="$scratch/home" XDG_CONFIG_HOME="$scratch/home/.config" "$bin" --version)
 printf '%s\n' "$out"; case "$out" in 'Instant TeX 1.1.1'*) ;; *) exit 1;; esac
-for tool in codex tectonic; do toolpath=$(find "$root" -type f -name "$tool" | head -1); test -x "$toolpath"; HOME="$scratch/home" CODEX_HOME="$scratch/home/.codex" "$toolpath" --version; done
+if find "$root" \( -iname codex -o -iname tectonic -o -iname "*.gguf" \) -print -quit | grep -q .; then
+  echo "Unexpected external tool or model in the installer" >&2
+  exit 1
+fi
+test -n "$(find "$root" -name UI-COMPONENT-LICENSES.txt -print -quit)"
 test ! -e "$scratch/home/.config/InstantTeX/workspace.json"

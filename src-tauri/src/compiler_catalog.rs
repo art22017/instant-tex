@@ -124,6 +124,18 @@ impl Search{
         }
         Err(rejected.unwrap_or_else(||format!("{} not found. Choose its executable or install it and add it to PATH.",c.program.label())))
     }
+    // Only an unconfigured profile can use automatic discovery. A missing
+    // executable for an explicit choice must never select another program.
+    fn initial_choice(&self) -> Choice {
+        [Program::Tectonic, Program::Xe, Program::Pdf]
+            .into_iter()
+            .map(|program| Choice { program, path: None })
+            .find(|choice| self.resolve(choice).is_ok())
+            .unwrap_or_default()
+    }
+    pub fn load(&self, root: &Path) -> Result<Choice, String> {
+        Ok(read_choice(root)?.unwrap_or_else(|| self.initial_choice()))
+    }
     pub fn resolve(&self,c:&Choice)->Result<Located,String>{
         if c.program==Program::Lua{return Err(LUA_ISOLATION_REQUIRED.into());}
         self.detect(c)
@@ -149,21 +161,21 @@ impl Search{
         json!({"selected":c.value(),"allowDownloads":c.program==Program::Tectonic,"engines":rows})
     }
 }
-pub fn load(root:&Path)->Result<Choice,String>{
+fn read_choice(root:&Path)->Result<Option<Choice>,String>{
     let path=root.join("compiler.json");
     match fs::symlink_metadata(&path){
         Ok(m) if !m.is_file() || m.len()>20_000=>return Err("Saved compiler setting is not a small local settings file.".into()),
         Ok(_)=>{},
-        Err(e) if e.kind()==std::io::ErrorKind::NotFound=>return Ok(Choice::default()),
+        Err(e) if e.kind()==std::io::ErrorKind::NotFound=>return Ok(None),
         Err(_)=>return Err("Cannot read the saved compiler setting.".into()),
     }
     let file=match fs::File::open(path){
-        Ok(f)=>f,Err(e) if e.kind()==std::io::ErrorKind::NotFound=>return Ok(Choice::default()),
+        Ok(f)=>f,Err(e) if e.kind()==std::io::ErrorKind::NotFound=>return Ok(None),
         Err(_)=>return Err("Cannot read the saved compiler setting.".into())};
     let mut data=Vec::new();file.take(20_001).read_to_end(&mut data).map_err(|_|"Cannot read the saved compiler setting.")?;
     if data.len()>20_000{return Err("Saved compiler setting is too large.".into());}
     let value=serde_json::from_slice(&data).map_err(|_|"Saved compiler setting is invalid. Apply a new choice in Compiler settings.")?;
-    Choice::from(&value)
+    Choice::from(&value).map(Some)
 }
 pub fn save(root:&Path,c:&Choice)->Result<(),String>{
     let _guard=STORE.lock().map_err(|_|"Could not lock compiler settings.")?;
@@ -188,15 +200,37 @@ mod tests{
     }
     #[test] fn saved_choice_survives_restart_and_removal_without_fallback(){
         let root=env::temp_dir().join(format!("instant-tex-engine-test-{}",Uuid::new_v4()));
-        fs::create_dir(&root).unwrap();assert_eq!(load(&root).unwrap().program,Program::Tectonic);
+        fs::create_dir(&root).unwrap();assert_eq!(Search::default().load(&root).unwrap().program,Program::Tectonic);
         let path=root.join(program_name(Program::Lua));
         let c=Choice{program:Program::Lua,path:Some(path.clone())};save(&root,&c).unwrap();
-        let reread=load(&root).unwrap();
+        let reread=Search::default().load(&root).unwrap();
         assert_eq!(reread.program,Program::Lua);assert_eq!(reread.path.as_deref(),Some(path.as_path()));
         let search=Search::default();let info=search.info(&reread);
         assert!(search.resolve(&reread).is_err());assert_eq!(info["available"],false);assert_eq!(info["source"],"manual");
         assert_eq!(info["path"],json!(path));assert_eq!(search.catalog(&reread)["engines"].as_array().unwrap().len(),4);
-        fs::write(root.join("compiler.json"),b"broken").unwrap();assert!(load(&root).is_err());
+        fs::write(root.join("compiler.json"),b"broken").unwrap();assert!(Search::default().load(&root).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn only_a_fresh_profile_discovers_an_installed_engine() {
+        let root = env::temp_dir().join(format!("instant-tex-auto-{}", Uuid::new_v4()));
+        fs::create_dir(&root).unwrap();
+        let executable = root.join(program_name(Program::Xe));
+        fs::write(&executable, if cfg!(windows) { b"MZ00" } else { b"\x7fELF" }).unwrap();
+        #[cfg(unix)] {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&executable, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        for name in ["miktex", "initexmf"] {
+            fs::write(root.join(format!("{name}{}", env::consts::EXE_SUFFIX)), b"").unwrap();
+        }
+        let search = Search { paths: vec![root.clone()], ..Default::default() };
+        assert_eq!(search.load(&root).unwrap().program, Program::Xe);
+        assert!(!root.join("compiler.json").exists());
+        save(&root, &Choice::default()).unwrap();
+        let choice = search.load(&root).unwrap();
+        assert_eq!(choice.program, Program::Tectonic);
+        assert!(search.resolve(&choice).is_err());
         fs::remove_dir_all(root).unwrap();
     }
     #[test] fn status_never_executes_a_wrapper(){

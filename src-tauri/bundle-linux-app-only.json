@@ -1,12 +1,7 @@
 {
   "bundle": {
     "resources": {
-      "app-only-notices/": "notices/",
-      "notices/INTER-LICENSE.txt": "notices/INTER-LICENSE.txt",
-      "notices/LUCIDE-LICENSE.txt": "notices/LUCIDE-LICENSE.txt",
-      "notices/PDFJS-LICENSE.txt": "notices/PDFJS-LICENSE.txt",
-      "../AUTOCOMPLETE-INFR-LICENSE.txt": "notices/INFR.txt",
-      "../LICENSE": "notices/Instant-TeX-LICENSE.txt",
+      "app-only-notices/APP-ONLY-TOOLS.txt": "notices/APP-ONLY-TOOLS.txt",
       "../docs/INSTALL-APP-ONLY.txt": "notices/INSTALL-APP-ONLY.txt"
     },
     "linux": {

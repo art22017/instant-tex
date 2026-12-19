@@ -35,6 +35,14 @@
       "rpm"
     ],
     "shortDescription": "LaTeX editor with instant preview, local completion, and optional ChatGPT",
-    "category": "Productivity"
+    "category": "Productivity",
+    "resources": {
+      "app-only-notices/UI-COMPONENT-LICENSES.txt": "notices/UI-COMPONENT-LICENSES.txt",
+      "notices/INTER-LICENSE.txt": "notices/INTER-LICENSE.txt",
+      "notices/LUCIDE-LICENSE.txt": "notices/LUCIDE-LICENSE.txt",
+      "notices/PDFJS-LICENSE.txt": "notices/PDFJS-LICENSE.txt",
+      "../AUTOCOMPLETE-INFR-LICENSE.txt": "notices/INFR.txt",
+      "../LICENSE": "notices/Instant-TeX-LICENSE.txt"
+    }
   }
 }

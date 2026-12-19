@@ -33,9 +33,6 @@ VIAddVersionKey "FileVersion" "1.1.1.0"
 VIAddVersionKey "FileDescription" "Instant TeX x64 per-user setup"
 VIAddVersionKey "LegalCopyright" "Project authors; see included licenses"
 !insertmacro MUI_PAGE_WELCOME
-!ifndef NO_CODEX
-!insertmacro MUI_PAGE_COMPONENTS
-!endif
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -70,16 +67,19 @@ Function .onInit
   MessageBox MB_ICONINFORMATION|MB_OK "$(RuntimeNotice)" /SD IDOK
  ${EndIf}
 FunctionEnd
-Section "Instant TeX + Tectonic PDF" Main
+Section "Instant TeX" Main
  SectionIn RO
  SetOutPath "$INSTDIR"
  File /oname=InstantTeX.exe "${BIN}/instant-tex-tauri.exe"
  File "${BIN}/WebView2Loader.dll"
  File "${ROOT}/docs/INSTALL-WINDOWS.txt"
- SetOutPath "$INSTDIR\tools"
- File "${ROOT}/.bundle-inputs/windows/tectonic.exe"
  SetOutPath "$INSTDIR\notices"
- File "${ROOT}/src-tauri/notices/*.txt"
+ File "${ROOT}/src-tauri/app-only-notices/UI-COMPONENT-LICENSES.txt"
+ File "${ROOT}/src-tauri/notices/INTER-LICENSE.txt"
+ File "${ROOT}/src-tauri/notices/LUCIDE-LICENSE.txt"
+ File "${ROOT}/src-tauri/notices/PDFJS-LICENSE.txt"
+ File "${ROOT}/src-tauri/notices/WEBVIEW2-SDK-LICENSE.txt"
+ File "${ROOT}/src-tauri/notices/WEBVIEW2-SDK-NOTICE.txt"
  File /oname=INFR.txt "${ROOT}/AUTOCOMPLETE-INFR-LICENSE.txt"
  File /oname=Instant-TeX-LICENSE.txt "${ROOT}/LICENSE"
  SetOutPath "$INSTDIR"
@@ -96,12 +96,6 @@ Section "Instant TeX + Tectonic PDF" Main
  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
 SectionEnd
-!ifndef NO_CODEX
-Section "OpenAI Codex CLI (ChatGPT Ask / Work)" Codex
- SetOutPath "$INSTDIR\tools"
- File "${ROOT}/.bundle-inputs/windows/codex.exe"
-SectionEnd
-!endif
 Section -RegisterSize
  ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "EstimatedSize" $0
@@ -118,13 +112,7 @@ Section Uninstall
  Delete "$INSTDIR\InstantTeX.exe"
  Delete "$INSTDIR\WebView2Loader.dll"
  Delete "$INSTDIR\INSTALL-WINDOWS.txt"
- Delete "$INSTDIR\tools\tectonic.exe"
- Delete "$INSTDIR\tools\codex.exe"
- RMDir "$INSTDIR\tools"
- Delete "$INSTDIR\notices\BUNDLED-TOOLS.txt"
- Delete "$INSTDIR\notices\CODEX-LICENSE.txt"
- Delete "$INSTDIR\notices\CODEX-NOTICE.txt"
- Delete "$INSTDIR\notices\TECTONIC-LICENSE.txt"
+ Delete "$INSTDIR\notices\UI-COMPONENT-LICENSES.txt"
  Delete "$INSTDIR\notices\WEBVIEW2-SDK-LICENSE.txt"
  Delete "$INSTDIR\notices\WEBVIEW2-SDK-NOTICE.txt"
  Delete "$INSTDIR\notices\Instant-TeX-LICENSE.txt"

@@ -13,7 +13,7 @@ use tokio::sync::oneshot;
 
 type Reply = Result<Value, String>;
 type Publish = Arc<dyn Fn(&str, Value) + Send + Sync>;
-const INSTALL: &str = "Could not start Codex. Check that the official Codex CLI 0.178.0 is installed.";
+const INSTALL: &str = "Could not start Codex. Check your installation of the official Codex CLI.";
 const LOGIN_ERROR: &str =
     "Sign-in did not finish. Check that device codes are enabled in ChatGPT settings, then try again.";
 const REQUIRE_CHATGPT: &str = "This mode requires ChatGPT sign-in. API keys are not used.";
@@ -576,6 +576,7 @@ impl Driver {
     fn reply(&mut self, step: Step, value: &Value) -> Result<(), String> {
         match step {
             Step::Initialize => {
+                super::installation::check_version(value["userAgent"].as_str())?;
                 self.wire
                     .as_ref()
                     .ok_or(INSTALL)?

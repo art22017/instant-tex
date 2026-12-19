@@ -2,7 +2,7 @@ Instant TeX — App Only
 
 Tectonic, Codex CLI and local model weights are not included. The app
 does not install these tools automatically. See INSTALL-APP-ONLY.txt for
-official executables, hashes and the separate PDF package opt-in.
+supported executables and the separate PDF package opt-in.
 Windows includes WebView2Loader.dll, not the WebView2 Evergreen Runtime.
 The operating system or package manager may install normal dependencies
 separately.

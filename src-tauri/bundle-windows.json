@@ -1,11 +1,8 @@
 {
   "bundle": {
     "resources": {
-      "../.bundle-inputs/windows/tectonic.exe": "tools/tectonic.exe",
-      "../.bundle-inputs/windows/codex.exe": "tools/codex.exe",
-      "notices/": "notices/",
-      "../AUTOCOMPLETE-INFR-LICENSE.txt": "notices/INFR.txt",
-      "../LICENSE": "notices/Instant-TeX-LICENSE.txt"
+      "notices/WEBVIEW2-SDK-LICENSE.txt": "notices/WEBVIEW2-SDK-LICENSE.txt",
+      "notices/WEBVIEW2-SDK-NOTICE.txt": "notices/WEBVIEW2-SDK-NOTICE.txt"
     }
   }
 }

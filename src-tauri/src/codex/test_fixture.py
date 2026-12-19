@@ -108,7 +108,7 @@ for line in sys.stdin:
     cmd, p = request.get("method"), request.get("params",{})
     if cmd == "initialize":
         assert p["clientInfo"]["name"] == "instant-tex"
-        result(request, {"codexHome":os.environ["CODEX_HOME"],"platformOs":"linux"})
+        result(request, {"codexHome":os.environ["CODEX_HOME"],"platformOs":"linux","userAgent":"instant-tex/0.178.0 (Linux)"})
     elif cmd == "initialized":
         continue
     elif cmd == "account/login/start":
