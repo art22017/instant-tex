@@ -11,6 +11,8 @@ pub mod pdf_sync;
 mod compile_session;
 #[path = "../../../src-tauri/src/document.rs"]
 mod document;
+#[path = "../../../src-tauri/src/preferences.rs"]
+mod preferences;
 #[path = "../../../src-tauri/src/workspace_load.rs"]
 mod workspace_load;
 #[cfg(test)]

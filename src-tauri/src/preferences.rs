@@ -56,7 +56,7 @@ fn validate(key: &str, v: Value) -> Result<Value, String> {
         "dictionary" => {
             let list = v.as_array().ok_or("Invalid dictionary")?;
             let re = regex::Regex::new(
-                r"^\\(?:[a-zA-Z]+\*?(?:\{[a-zA-Z]+\*?\}|\[[a-zA-Z]+\]|\[|\\\{)?|[()[\]])$",
+                r"^\\(?:[a-zA-Z]+\*?(?:\{[a-zA-Z]+\*?\}|\[[a-zA-Z]+\]|\[|\\\{)?|[()\[\]])$",
             )
             .map_err(|e| e.to_string())?;
             Ok(Value::Array(list.iter().take(5000).filter(|e|e["name"].as_str().is_some_and(|s|re.is_match(s))&&e["template"].as_str().is_some_and(|s|s.chars().count()<1000)).map(|e|json!({"name":e["name"],"template":e["template"],"detail":short(&e["detail"],120),"uses":bounded(&e["uses"],0.,1000000.,0.)})).collect()))
@@ -194,6 +194,25 @@ pub fn dispatch(root: &Path, command: &str, value: Value) -> Result<Value, Strin
 #[cfg(test)]
 mod appearance_tests {
     use super::*;
+    #[test]
+    fn dictionary_round_trips_commands_and_delimiters() {
+        let root = std::env::temp_dir().join(format!("instant-dictionary-{}", uuid::Uuid::new_v4()));
+        let valid = [r"\alpha", r"\begin{align*}", r"\(", r"\)", r"\[", r"\]"];
+        let entries: Vec<_> = valid.iter()
+            .chain(["bad name", r"\bad[["].iter())
+            .map(|name| json!({"name": name, "template": name, "uses": 1}))
+            .collect();
+        let load = || dispatch(&root, "dictionary-load", Value::Null).unwrap();
+        assert_eq!(load(), json!([]));
+        dispatch(&root, "dictionary-save", json!(entries)).unwrap();
+        let restored = load();
+        fs::remove_file(root.join("commands.json")).unwrap();
+        fs::remove_dir(root).unwrap();
+        let names: Vec<_> = restored.as_array().unwrap().iter()
+            .map(|e| e["name"].as_str().unwrap()).collect();
+        assert_eq!(names, valid);
+    }
+
     #[test]
     fn restoring_chat_interrupts_known_busy_labels_but_preserves_external_text() {
         let cases = [
