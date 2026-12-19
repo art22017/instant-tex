@@ -1,0 +1,95 @@
+/* Two scrollports share a flat desk. The header alone overlays their ink. */
+.source-panel,.preview-panel {
+  display:flex;flex-direction:column;min-block-size:0;
+}
+.source-panel #editor {flex:1 1 auto;min-block-size:0;height:auto;}
+.preview-panel {
+  --desk-edge:clamp(14px,4.8%,34px);
+  --desk-lead:24px;
+  container:desk-preview / inline-size;
+}
+
+#preview-scroll {
+  flex:1 1 auto;min-block-size:0;height:auto;
+  padding:var(--desk-lead) var(--desk-edge) 32px;
+  scroll-padding-block-start:8px;
+  scrollbar-gutter: stable;
+  background: transparent;
+  color: var(--ink);
+}
+#preview-scroll > #paper {
+  width: auto;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+#preview-scroll #rendered,
+#preview-scroll #preview-empty {
+  max-inline-size: 78ch;
+  min-inline-size: 0;
+  margin-inline: auto;
+}
+/* The live note reads in sections: a title belongs to the line it introduces,
+   not to the one above. Keep unrelated paragraphs and LaTeX/PDF output intact. */
+@supports selector(.render-block:has(> h1)) {
+  #preview-scroll #rendered > .render-block > :is(h1,h2,h3) {
+    margin-block:0;line-height:1.28;
+  }
+  #preview-scroll #rendered > .render-block:where(:not(:empty)) ~ .render-block > :is(h1,h2,h3) {
+    margin-block-start:clamp(24px,1.12em,28px);
+  }
+  #preview-scroll #rendered > .render-block:has(> :is(h1,h2,h3)) + .render-block > :is(h1,h2,h3,p,.katex-display,.tex-list) {
+    margin-block-start:clamp(8px,.53em,12px);
+  }
+}
+/* Keep the existing line flow in the compact reading column, including at
+   high zoom. On the wider desk the promotion still has a physical width cap. */
+@media screen {
+  @container desk-preview (min-width: 306px) {
+    #preview-scroll #rendered p .tex-inline-compact:not(.tex-inline-measurement) {
+      display:inline-block;inline-size:max-content;max-inline-size:100%;
+    }
+  }
+  #preview-scroll #rendered > .render-block > p:has(.tex-inline-compact) {
+    container:instant-prose-line / inline-size;
+  }
+  /* At high zoom a very narrow paragraph can fit “f(x)=” but not the
+     trailing relation glue KaTeX puts at its existing break. Drop that empty
+     end-of-line glue, not a glyph, authored break or the math font size. */
+  @container instant-prose-line (max-width:4em) {
+    #preview-scroll .tex-inline-compact:not(.tex-inline-measurement) > .katex-html >
+      .base:has(> .mclose ~ .mrel):not(:last-child) > .mrel + .mspace:last-child {
+      margin-right:0!important;
+    }
+  }
+  /* The longer of the compact candidates also needs a comfortable prose
+     measure. Use real paragraph width in its own ems, so font and zoom
+     changes fall back to the original KaTeX breaks without a JS relayout. */
+  @container instant-prose-line (min-width: 18em) {
+    #preview-scroll #rendered > .render-block > p .tex-inline-measurement {
+      display:inline-block;inline-size:max-content;max-inline-size:100%;
+    }
+  }
+}
+#preview-scroll #rendered .tex-page-break { display: none; }
+#preview-empty {
+  padding-block-start: clamp(12px, 3vh, 28px);
+  color: var(--muted);
+  font: 13px/1.5 var(--ui-font);
+}
+#preview-empty .instant-empty-title { margin: 0 0 3px; font-size: 15px; font-weight: 650; color: var(--ink); }
+#preview-empty p { margin: 0 0 8px; }
+#preview-empty button {
+  display: inline-flex;
+  justify-content: flex-start;
+  width: auto;
+  min-height: 31px;
+  padding: 0 9px;
+  margin-inline-start: -9px;
+  color: var(--ink);
+}

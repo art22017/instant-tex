@@ -2,7 +2,7 @@
 .tex-equation>div{min-width:0}.tex-equation .katex-display{margin:.4em 0}.tex-equation-number{font-variant-numeric:tabular-nums;white-space:nowrap}.tex-anchor{position:absolute;top:0}
 .tex-image{display:block;max-width:100%;height:auto;margin:12px auto;object-fit:contain}
 .tex-figure,.tex-table{margin:1.4em 0;text-align:center;break-inside:avoid}
-.tex-figure figcaption,.tex-table figcaption{font-size:.9em;line-height:1.5;margin:.7em 0}
+.tex-figure :is(figcaption,.tex-float-caption),.tex-table :is(figcaption,.tex-float-caption){font-size:.9em;line-height:1.5;margin:.7em 0}
 .tex-table-scroll{overflow-x:auto;max-width:100%}.tex-tabular{border-collapse:collapse;margin:1em auto;max-width:100%;font-size:.95em}
 .tex-tabular td{border:0;padding:.35em .7em;overflow-wrap:anywhere}.tex-tabular td .katex{white-space:nowrap}
 .tex-list{padding-left:1.8em;margin:.8em 0;text-align:left}.tex-list li{padding-left:.15em;margin:.3em 0}.tex-list li>p{margin:.2em 0!important}
@@ -12,4 +12,25 @@ dl.tex-list{padding-left:0}dl.tex-list dt{font-weight:bold}dl.tex-list dd{margin
 .tex-bibliography ol{padding-left:2em;list-style-type:decimal}.tex-bibliography li{margin:.5em 0}.tex-bibliography li::marker{content:'[' counter(list-item) '] '}
 .tex-bibliography li>p{margin:.2em 0!important}.tex-reference{color:inherit;text-decoration:none}.tex-reference:hover{text-decoration:underline}
 .tex-url{overflow-wrap:anywhere}.tex-page-break{display:block}
+:is(.tex-inline-makebox,.tex-inline-raisebox){display:inline-block;max-inline-size:100%;white-space:nowrap;overflow-wrap:normal}
+#rendered .tex-inline-unrendered{padding:0;background:none;color:inherit;font-size:.86em;white-space:pre-wrap}
 @media print{.tex-page-break{break-after:page}.tex-tabular{break-inside:auto}.tex-tabular tr{break-inside:avoid}.tex-image{max-height:240mm}.tex-table-scroll{overflow:visible}}
+
+/* Preserve every KaTeX soft break except the impossible one between the
+   final base and its punctuation. Generated ink does not duplicate selection. */
+#rendered .tex-math-punct { overflow-wrap: normal; }
+#rendered .tex-math-tail-glyph {
+  font:inherit;font-family:var(--preview-font,'CMU Serif',serif);
+  font-size:.952381em;pointer-events:none;
+}
+#rendered .tex-math-tail-glyph::before {content:attr(data-glyph);}
+#rendered .tex-math-tail-meaning {
+  position:absolute;inline-size:1px;block-size:1px;overflow:hidden;
+  white-space:nowrap;clip-path:inset(50%);
+}
+
+.tex-table-space > td{padding-block-start:.68em}
+.tex-list-compact>li{margin-block:0}
+.tex-list>li.tex-explicit-item{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:.6em;list-style:none;padding-inline-start:0}
+.tex-explicit-item>div>p{margin:.2em 0!important}
+.tex-explicit-item>.tex-item-label{white-space:nowrap}

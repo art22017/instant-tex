@@ -1,12 +1,9 @@
-Instant TeX Tauri 1.0.1 adds appearance customization and polishes the interface.
+# Instant TeX 1.1.1
 
-- Match the Windows title bar and border to the selected app theme.
-- Choose Light, Dark, Ocean, Lavender, or Amber themes, or customize panel, editor, page, text, and accent colors.
-- Update status and shortcut labels to remove the dot separators.
-- Keep theme choices and custom colors across restarts.
+- Instant remains the default, continuous LaTeX document. It has its own appearance, a reference print-width guide, natural prose wrapping, and optional source/caret following. It never needs a PDF build as you type.
+- The desktop workbench uses a neutral frosted toolbar, a compact View menu, and optional Project, numbered Structure and Problems tools. A diagnostic can lead to the affected token in source; an Instant limitation is distinct from a compiler error.
+- The live renderer supports the documented subset of math patterns, table rules, lists and simple declarations. It does not execute a preamble, load LaTeX packages, or calculate page breaks. See [Instant compatibility](https://github.com/art22017/instant-tex/blob/v1.1.1/docs/instant-compatibility.md).
+- Compile PDF (F5) is a deliberate typesetting operation. Its separate PDF view can follow a verified SyncTeX line, and saved PDFs do not inherit presentation changes made to the viewer. Compiler settings supports Tectonic, XeLaTeX and pdfLaTeX, from detection or a local executable path. LuaLaTeX is detected but not run in this version. Tectonic can fetch packages only with explicit permission for that build; the other engines use installed packages.
+- The optional Ask and Work features use the official Codex App Server with explicit ChatGPT sign-in and no paid API or alternative agent fallback.
 
-Downloads:
-- Windows x64 NSIS installer (`*-setup.exe`)
-- Linux x86_64 Debian package (`.deb`)
-
-Installers are unsigned. Linux PDF/PNG export and persistent API-key storage are not supported yet.
+Use the x64 Windows setup below to update the existing Instant TeX Tauri app. The standard release includes pinned Tectonic and Codex executables, not model weights or TeX packages from the network. A ChatGPT account is needed only for optional Ask and Work. The alternate [developer App Only instructions](https://github.com/art22017/instant-tex/blob/v1.1.1/docs/INSTALL-APP-ONLY.txt) are not the standard installer.

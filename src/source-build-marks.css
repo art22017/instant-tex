@@ -1,0 +1,12 @@
+.cm-editor .cm-pdf-error-token {text-decoration:underline wavy var(--problem-error,#b23e3e);text-underline-offset:2px;text-decoration-skip-ink:none}
+.cm-editor .cm-instant-warning-token {text-decoration:underline wavy color-mix(in srgb,var(--problem-warn,#945708) 76%,transparent);
+  text-underline-offset:2px;text-decoration-skip-ink:none}
+.cm-editor .cm-lineNumbers .cm-pdf-error-line {box-shadow:inset 2px 0 var(--problem-error,#b23e3e);color:var(--problem-error,#b23e3e);cursor:pointer}
+#workspace .cm-editor .cm-lineNumbers .cm-pdf-error-line:hover {
+  background:color-mix(in srgb,var(--problem-error,#b23e3e) 13%,var(--code))!important;
+  text-decoration:underline;text-underline-offset:2px;
+}
+@media(forced-colors:active){
+  .cm-editor :is(.cm-pdf-error-token,.cm-instant-warning-token) {text-decoration-color:Highlight}
+  .cm-editor .cm-lineNumbers .cm-pdf-error-line {outline:1px solid Highlight;outline-offset:-1px}
+}

@@ -1,0 +1,82 @@
+/* The menu starts at the real leading button, above otherwise hidden line
+   numbers. The logo, tab rail and drag targets keep their size. */
+@media (min-width:641px) {
+  header.toolbar.it-shell #it-app-menus {margin-inline-start:-4px;}
+  header.toolbar.it-shell #it-brand-mark {margin-inline-end:4px;}
+}
+header.toolbar.it-shell #it-file-toggle {position:relative;}
+header.toolbar.it-shell #it-file-toggle[aria-expanded=true] {
+  background:var(--it-chrome-hover);box-shadow:none;
+}
+header.toolbar.it-shell #it-file-toggle[aria-expanded=true]::after {
+  content:"";position:absolute;inset:auto 10px 3px;block-size:1px;
+  background:currentColor;pointer-events:none;
+}
+@media (forced-colors:active) {
+  header.toolbar.it-shell #it-file-toggle[aria-expanded=true]:not(:focus-visible) {outline:0;}
+  header.toolbar.it-shell #it-file-toggle[aria-expanded=true]::after {background:Highlight;forced-color-adjust:none;}
+}
+
+/* One anchored surface, with secondary tasks one level deep. It stays
+   within a document pane on a laptop and never needs a hover corridor. */
+#it-file-menu.it-shell-menu {width:248px;max-inline-size:min(248px,calc(100vw - 12px));}
+/* Keep the parent and the pointer's target still. Only the visible command
+   list scrolls, so a desktop branch need not be clipped to the root popup. */
+#it-file-menu.it-shell-menu {overflow:visible;}
+#it-file-menu>[data-menu-page] {max-block-size:calc(var(--main-menu-room,96dvh) - 12px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+#it-file-menu>[data-menu-page][data-branch=flyout] {
+  position:absolute;inset-inline-start:calc(100% - 1px);width:222px;max-block-size:min(var(--main-menu-room),calc(100dvh - 12px));
+  box-sizing:border-box;padding:5px;border:1px solid var(--panel-border,var(--border));border-radius:var(--utility-radius,6px);
+  color:var(--panel-ink,var(--ink));background:var(--surface);box-shadow:var(--utility-shadow);
+}
+#it-file-menu [data-branch=inline] {margin:2px 0 4px 16px;padding-inline-start:3px;border-inline-start:1px solid var(--panel-border,var(--border));}
+#it-file-menu .it-menu-row[data-menu-open][aria-expanded=true] {background:var(--hover);}
+@media (max-width:492px){#it-file-menu .it-menu-row[data-menu-open][aria-expanded=true]>.it-menu-arrow svg {rotate:90deg;}}
+#it-file-menu #export-preview-description {margin:1px 9px 5px;color:var(--panel-muted,var(--muted));font:12px/1.35 var(--ui-font,system-ui,sans-serif);}
+#it-file-menu:focus {outline:0;}
+#it-file-menu [data-menu-page][hidden] {display:none!important;}
+#it-file-menu .it-menu-heading {padding:6px 9px 3px;font-size:11px;font-weight:600;line-height:1.35;}
+#it-file-menu [data-menu-page] > hr {height:1px;margin:5px 8px;border:0;background:var(--panel-border,var(--border));}
+#it-file-menu.it-shell-menu .it-menu-row {
+  position:relative;display:grid;grid-template-columns:16px minmax(0,1fr) max-content;gap:8px;
+  min-block-size:29px;padding:4px 9px;align-items:center;
+}
+#it-file-menu .it-menu-row>.it-menu-leading,#it-file-menu .it-menu-row>.it-menu-state {grid-area:1 / 1;}
+#it-file-menu .it-menu-row>.it-menu-label {grid-area:1 / 2;}
+#it-file-menu .it-menu-row>.it-menu-meta {grid-area:1 / 3;}
+#it-file-menu .it-menu-row>.it-menu-state {
+  justify-self:center;border:0;visibility:hidden;color:var(--panel-ink,var(--ink));
+}
+#it-file-menu .it-menu-row[data-menu-open]>.it-menu-arrow {
+  grid-area:1 / 3;visibility:visible;color:var(--panel-muted,var(--muted));
+}
+#it-file-menu .it-menu-row .it-menu-state svg {width:14px;height:14px;}
+#it-file-menu :is(.it-menu-row[aria-checked=true],#it-follow-editor[aria-checked=true])>.it-menu-state {
+  visibility:visible;border:0;background:none;
+}
+#it-file-menu .it-menu-row[aria-checked=true]>.it-menu-leading {visibility:hidden;}
+#it-file-menu #it-follow-editor>.it-menu-state {
+  inline-size:16px;block-size:16px;visibility:hidden;border:0;
+}
+#it-file-menu #it-follow-editor>.it-menu-state svg {inline-size:14px;block-size:14px;}
+#it-file-menu #it-view-panel .it-menu-meta kbd {display:inline;white-space:nowrap;}
+#it-file-menu #it-view-panel [role=group]+[role=group] {margin-block-start:5px;}
+#it-file-menu #build-tools-slot {display:block;}
+#it-file-menu #problems-toggle[aria-checked=true]:not(:hover):not(:focus) {background:transparent;}
+#it-file-menu .it-menu-row[data-menu-open]>.it-menu-arrow svg {color:var(--panel-muted,var(--muted));}
+#it-file-menu.it-shell-menu [data-menu-back] {
+  display:flex;align-items:center;gap:8px;min-height:31px;height:auto;padding:3px 8px;
+  margin-block-end:3px;font-weight:650;color:var(--panel-ink,var(--ink));border-radius:3px;
+  border-block-end:1px solid var(--panel-border,var(--border));text-align:start;
+}
+#it-file-menu.it-shell-menu [data-menu-back] svg {inline-size:15px;block-size:15px;}
+#it-file-menu.it-shell-menu button:focus:not(:focus-visible):not(:hover){background:transparent;}
+@media (forced-colors:active) {
+  #it-file-menu [data-menu-page]>hr {border-block-start:1px solid ButtonBorder;}
+  #it-file-menu .it-menu-row[aria-checked=true]>.it-menu-state svg {color:CanvasText;}
+}
+
+/* The command names already explain these small groups. The underlying
+   labelled groups remain available to assistive technology. */
+#it-file-menu :is(#it-workspace-panels-slot,#build-tools-slot,#it-menu-ask,#it-navigation-slot)>.it-menu-heading {display:none;}
+#it-file-menu #it-view-panel>#build-tools-slot {margin-block-start:0;}

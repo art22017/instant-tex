@@ -1,40 +1,64 @@
-import {Compartment,EditorState,StateEffect,Transaction} from '@codemirror/state';
-import {EditorView} from '@codemirror/view';
-import {unifiedMergeView} from '@codemirror/merge';
+import {diffLines} from 'diff';
+import {Transaction} from '@codemirror/state';
+import {parseWorkProposal,scopeStillCurrent} from './work-scope.js';
+import './work-review.css';
 
-export function initWorkReview({editor,api,$,toast,getDirty=()=>true,restoreDirty=()=>{},onSettled=()=>{}}){
-  const review=new Compartment();let pending=null;
-  editor.dispatch({effects:StateEffect.appendConfig.of(review.of([]))});
-  function show(){if(!pending)return;editor.dispatch({selection:{anchor:pending.at},scrollIntoView:true});}
-  async function decide(accepted){
-    if(!pending?.ready||pending.sending)return;
-    pending.sending=true;$('work-accept').disabled=true;$('work-reject').disabled=true;
-    try{await api.decideWork({id:pending.id,proposalId:pending.proposalId,accepted,currentDocument:accepted?editor.state.doc.toString():pending.before});}
-    catch(error){if(pending)pending.sending=false;$('work-accept').disabled=false;$('work-reject').disabled=false;toast(error.message);}
-  }
-  function stage(event){
-    const current=editor.state.doc.toString();
-    if((pending&&(pending.id!==event.id||current!==pending.after))||(!pending&&current!==event.before)){
-      void api.cancelAI(event.id);toast('Документ изменился во время запроса. Правки агента отменены.');return false;
+// Reviewing is detached from the live editor. Nothing previews as an actual
+// modification, is autosaved, or leaves the user's machine when accepted.
+export function initWorkReview({editor,$,toast,getCurrent,canApply=()=>true}){
+  const dialog=$('work-review'),accept=$('work-accept'),reject=$('work-reject');
+  let pending=null,restore=null;
+  function difference(before,after){
+    const left=$('work-before'),right=$('work-after');
+    left.replaceChildren();right.replaceChildren();
+    const changes=diffLines(before,after,{timeout:75,maxEditLength:1500});
+    if(!changes){left.textContent=before;right.textContent=after;}
+    else for(const c of changes){
+      const node=document.createElement('span');
+      node.textContent=c.value;
+      if(c.added)node.className='work-added';
+      if(c.removed)node.className='work-removed';
+      if(!c.added)left.append(node);
+      if(!c.removed)right.append(c.added?node:node.cloneNode(true));
     }
-    let at=0;while(at<event.before.length&&at<event.after.length&&event.before[at]===event.after[at])at++;
-    pending={selection:editor.state.selection,wasDirty:getDirty(),...pending,...event,at,ready:false};
-    editor.dispatch({annotations:Transaction.addToHistory.of(false),effects:review.reconfigure([unifiedMergeView({original:event.before,mergeControls:false,highlightChanges:true,gutter:true}),EditorState.readOnly.of(true),EditorView.editable.of(false)]),changes:{from:0,to:editor.state.doc.length,insert:event.after},selection:{anchor:at},scrollIntoView:true});
-    $('work-review').hidden=true;return true;
+    left.scrollTop=0;right.scrollTop=0;
   }
-  function propose(event){
-    if(!stage(event))return false;pending.ready=true;
-    $('work-review').hidden=false;$('work-counts').textContent=`+${event.added} −${event.removed}`;$('work-accept').disabled=false;$('work-reject').disabled=false;return true;
+  function open(scope,value,onDecision){
+    const proposal=parseWorkProposal(value);
+    if(!proposal||proposal.decision!=='replace'||!scopeStillCurrent(scope,getCurrent())){
+      toast('Return to the unchanged document or request the edit again.');return false;
+    }
+    if(document.querySelector('dialog[open]'))return false;
+    restore=document.activeElement;
+    pending={scope,proposal,onDecision};
+    $('work-review-summary').textContent=proposal.summary;
+    $('work-review-scope').textContent=(scope.selectionOnly?'Selection only':'Entire document')+' · '+scope.name;
+    difference(scope.before,proposal.replacement);
+    dialog.showModal();reject.focus({preventScroll:true});return true;
   }
-  function settle(event){
-    if(!pending||pending.proposalId!==event.proposalId)return;
-    const p=pending;pending=null;
-    editor.dispatch({annotations:Transaction.addToHistory.of(false),effects:review.reconfigure([]),changes:{from:0,to:editor.state.doc.length,insert:p.before},selection:{anchor:Math.min(p.selection.main.head,p.before.length)}});
-    if(event.accepted)editor.dispatch({changes:{from:0,to:editor.state.doc.length,insert:p.after},selection:{anchor:p.at},annotations:Transaction.userEvent.of('input.work')});
-    $('work-review').hidden=true;
-    if(!event.accepted)restoreDirty(p.wasDirty);
-    onSettled();
+  function decide(wantApply){
+    if(!pending)return;
+    const {scope,proposal,onDecision}=pending;
+    if(wantApply&&(!scopeStillCurrent(scope,getCurrent())||!canApply())){
+      toast('The document changed. The edit was not applied.');
+      dialog.close();onDecision?.('stale');return;
+    }
+    if(wantApply){
+      editor.dispatch({changes:{from:scope.from,to:scope.to,insert:proposal.replacement},
+        selection:{anchor:scope.from+proposal.replacement.length},
+        annotations:Transaction.userEvent.of('input.work'),scrollIntoView:true});
+      restore=null;
+      dialog.close();editor.focus();onDecision?.('applied');return;
+    }
+    dialog.close();onDecision?.('rejected');
   }
-  $('work-accept').onclick=()=>decide(true);$('work-reject').onclick=()=>decide(false);
-  return{stage,propose,settle,decide,show,get pending(){return pending;}};
+  accept.onclick=()=>decide(true);reject.onclick=()=>decide(false);
+  $('work-review-close').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{
+    pending=null;
+    if(restore?.isConnected&&restore.getClientRects().length)restore.focus({preventScroll:true});
+    else if(restore){const composer=$('ai-question');if(composer?.getClientRects().length)composer.focus({preventScroll:true});else editor.focus();}
+    restore=null;
+  });
+  return{open,get pending(){return dialog.open?pending:null;}};
 }

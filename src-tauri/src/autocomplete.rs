@@ -1,3 +1,5 @@
+#[path = "autocomplete_assets.rs"]
+mod assets;
 #[path = "autocomplete_gpu.rs"]
 mod gpu;
 use candle_core::{quantized::gguf_file, Device, Tensor};
@@ -51,6 +53,8 @@ pub struct Status {
     pub root: PathBuf,
     pub pid: Option<u32>,
     pub epoch: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    asset_readiness: Option<assets::AssetReadiness>,
 }
 #[derive(Serialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -95,6 +99,7 @@ impl Autocomplete {
                 root,
                 pid: None,
                 epoch: 0,
+                asset_readiness: None,
             }),
             engine: Mutex::new(None),
             generation: AtomicU64::new(0),
@@ -102,7 +107,9 @@ impl Autocomplete {
         }
     }
     pub fn status(&self) -> Status {
-        self.status.lock().unwrap().clone()
+        let mut status = self.status.lock().unwrap().clone();
+        status.asset_readiness = Some(assets::probe(&status.root));
+        status
     }
     pub fn cancel(&self) {
         self.generation.fetch_add(1, Ordering::SeqCst);
@@ -151,7 +158,7 @@ impl Autocomplete {
             };
             let model = if gpu.is_none() {
                 let mut file =
-                    std::fs::File::open(root.join("qwen-base-q4_k_m.gguf")).map_err(err)?;
+                    std::fs::File::open(assets::model_path(&root)).map_err(err)?;
                 let content = gguf_file::Content::read(&mut file).map_err(err)?;
                 let model =
                     ModelWeights::from_gguf(content, &mut file, &Device::Cpu).map_err(err)?;
@@ -159,13 +166,8 @@ impl Autocomplete {
             } else {
                 None
             };
-            let tokenizer_path = [
-                root.join("tokenizer.json"),
-                root.join("ov-int4/tokenizer.json"),
-            ]
-            .into_iter()
-            .find(|p| p.is_file())
-            .ok_or("Place the matching Qwen2.5-Coder tokenizer.json in the model folder")?;
+            let tokenizer_path = assets::tokenizer_path(&root)
+                .ok_or("Place the matching Qwen2.5-Coder tokenizer.json in the model folder")?;
             let tokenizer = Tokenizer::from_file(tokenizer_path).map_err(err)?;
             Ok(Engine {
                 model,

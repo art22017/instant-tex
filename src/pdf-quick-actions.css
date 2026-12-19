@@ -1,0 +1,22 @@
+/* One-click navigation uses spare title drag space, not another toolbar
+   and never a reserved column that shrinks the tabs. Compact windows keep
+   the same accessible View menu and existing keyboard shortcuts. */
+#it-pdf-quick-actions {display:none;}
+@container (min-width:118px) {
+  #it-pdf-quick-actions:not([hidden]) {
+    position:absolute;inset:auto 4px auto auto;inset-block-start:50%;
+    transform:translateY(-50%);display:flex;align-items:center;gap:2px;
+  }
+}
+#it-pdf-quick-actions > button {
+  inline-size:25px;block-size:29px;padding:0;
+  color:var(--it-chrome-muted,var(--muted));background:transparent;border-radius:4px;
+}
+#it-pdf-quick-actions > button[aria-disabled=true] {opacity:.5;cursor:default;}
+#it-pdf-quick-actions > button:not([aria-disabled=true]):is(:hover,:focus-visible) {
+  color:var(--it-chrome-ink,var(--ink));background:var(--it-chrome-hover,var(--hover));
+}
+#it-pdf-quick-actions svg {pointer-events:none;}
+@media (forced-colors:active) {
+  #it-pdf-quick-actions > button[aria-disabled=true] {opacity:1;color:GrayText;}
+}

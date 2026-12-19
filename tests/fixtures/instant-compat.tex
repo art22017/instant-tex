@@ -1,0 +1,47 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools,booktabs,enumitem}
+% Use the standard 7pt AMS script font already in the offline test cache.
+\DeclareMathSizes{10}{10}{7}{7}
+\newcommand{\wirefit}{fitted}
+\newcommand{\Reals}{\mathbb{R}}
+\newcommand{\sizeOf}[1]{\left\lVert #1\right\rVert}
+\newcommand{\errOf}[2]{\sizeOf{#1-#2}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator{\traceof}{tr}
+\begin{document}
+\section{Calibration of two sensors}
+
+The response is \wirefit{} independently for each sensor. For
+$x\in\Reals$ use the same calibration standard.
+
+\begin{alignat*}{2}
+ u &\coloneqq 2 &\qquad v &= 3 \\
+ u+v &= 5 & u-v &= -1
+\end{alignat*}
+
+\[
+\argmin_{y\in\Reals}\errOf{x}{y}+\traceof(A)
+\]
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Run & \multicolumn{2}{c}{Readings} \\
+\cmidrule(lr){2-3}
+ & Sensor A & Sensor B \\
+\midrule
+A & 0.63 & 0.65 \\
+\addlinespace[0.4em]
+B & 0.62 & 0.64 \\
+\bottomrule
+\end{tabular}
+\caption{Repeatability check on a stable reference.}
+\end{table}
+
+\begin{enumerate}[label=(\alph*),start=3,nosep]
+\item Verify the reference and repeat the acquisition.
+\item[Note.] Discard readings taken before the warm-up.
+\item Record both sensor readings.
+\end{enumerate}
+\end{document}

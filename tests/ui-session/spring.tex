@@ -1,0 +1,24 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T2A]{fontenc}
+  \usepackage[utf8]{inputenc}
+\else
+  \usepackage{fontspec}
+  \IfFontExistsTF{CMU Serif}{\setmainfont{CMU Serif}}{
+    \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{
+      \IfFontExistsTF{Liberation Serif}{\setmainfont{Liberation Serif}}{\setmainfont{DejaVu Serif}}}}
+\fi
+\usepackage[russian]{babel}
+\usepackage{amsmath,amssymb,graphicx,booktabs}
+\usepackage[margin=2.3cm]{geometry}
+
+\begin{document}
+\section{Измерение периода}
+При малых отклонениях период колебаний не зависит от амплитуды. Для трёх серий запишем среднее значение
+\[
+  \overline{T}=\frac{T_1+T_2+T_3}{3}.
+\]
+\subsection{Проверка}
+Десять колебаний заняли 11,8 с, 12,0 с и 12,2 с. Поэтому средний период равен 1,20 с.
+\end{document}

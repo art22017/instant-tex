@@ -1,0 +1,258 @@
+/* The document owns the window. All persistent controls share one row. */
+/* Until the real shell is mounted, the HTML holds command anchors, not a
+   second toolbar. Reserve its final height without painting dead controls. */
+header.toolbar:not(.it-shell) {height:50px;visibility:hidden;}
+header.toolbar:not(.it-shell) + main #divider {visibility:hidden;}
+.it-script-required {
+  position:fixed;inset:62px 20px auto;margin:0;
+  color:var(--ink);font:500 14px/1.5 var(--ui-font,system-ui,sans-serif);
+}
+body:has(.it-shell) {
+  --it-title-height:50px;
+  --it-status-height:0px;
+}
+header.toolbar.it-shell {
+  --it-chrome-ink:#202925;
+  --it-chrome-muted:#2e3934;
+  --it-title-brand:#377464;
+  /* The file mark follows the original app mark in both luminance modes,
+     not a generic blue theme focus ring. The bitmap is unmodified. */
+  --it-title-accent:var(--it-title-brand);
+  --it-control-height:29px;
+  --it-control-radius:5px;
+  --it-control-rest:color-mix(in srgb,var(--it-chrome-ink) 4%,transparent);
+  /* The output choice is the only persistent filled control in the row.
+     Its matte protects the small label from even deliberate maximum grain. */
+  --it-mode-face:color-mix(in srgb,#3e4743 84%,var(--it-title-accent));
+  --it-mode-ink:#fff;
+  --it-control-hover:color-mix(in srgb,var(--it-chrome-ink) 9%,transparent);
+  /* Only pressed/selected control faces are matte so the explicit maximum
+     grain setting can never put a high-frequency pixel under the label. */
+  --it-control-open:color-mix(in srgb,var(--it-chrome-ink) 17%,var(--code));
+  --it-action-type:570 12px/16px var(--ui-font,system-ui,sans-serif);
+  --it-chrome-hover:var(--it-control-hover);
+  --it-title-divider:transparent;
+  --it-tab-rule:color-mix(in srgb,var(--it-chrome-ink) 16%,transparent);
+  --it-tab-close-rest:color-mix(in srgb,var(--it-chrome-ink) 60%,transparent);
+  height:var(--it-title-height);padding-inline:10px 0;gap:4px;
+  border-block-end:1px solid var(--it-title-divider);
+}
+:root[data-theme=dark] header.toolbar.it-shell {
+  --it-chrome-ink:#edf2ee;
+  --it-chrome-muted:#e0e7e2;
+  --it-title-brand:#9bc6b3;
+  --it-mode-face:color-mix(in srgb,#c4cec7 84%,var(--it-title-accent));
+  --it-mode-ink:#18201b;
+  --it-control-hover:color-mix(in srgb,var(--it-chrome-ink) 11%,transparent);
+  --it-control-open:color-mix(in srgb,var(--it-chrome-ink) 19%,var(--code));
+  --it-tab-close-rest:color-mix(in srgb,var(--it-chrome-ink) 43%,transparent);
+}
+/* Reserve the existing pixel for stable hit/drag geometry but do not paint
+   a full-width seam through the glass. Forced-colors uses native contrast. */
+:root body > header.toolbar.it-shell,
+:root.it-native-glass body > header.toolbar.it-shell {border-block-end-color:var(--it-title-divider);}
+
+header.it-shell > :is(#open,#save,#theme-toggle) {display:none;}
+header.it-shell #it-app-menus {display:flex;flex:none;align-items:center;}
+header.it-shell #it-brand-mark {display:flex;align-items:center;padding-inline-end:2px;flex:none;}
+header.it-shell #it-brand-mark .it-app-mark {inline-size:24px;block-size:24px;flex-basis:24px;}
+header.it-shell :is(#it-file-toggle,#it-view-toggle,#tab-new) {
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  inline-size:29px;block-size:var(--it-control-height);border-radius:var(--it-control-radius);color:var(--it-chrome-muted);
+}
+header.it-shell #it-file-toggle svg {inline-size:17px;block-size:17px;}
+header.it-shell #it-view-toggle {inline-size:36px;gap:2px;margin-inline:1px 3px;background:transparent;}
+header.it-shell .it-layout-glyph {display:inline-flex;}
+header.it-shell .it-layout-glyph svg {inline-size:16px;block-size:16px;}
+header.it-shell :is(#it-view-toggle,#export-toggle) > .lucide-chevron {inline-size:11px;block-size:11px;}
+header.it-shell :is(#it-file-toggle,#it-view-toggle,#tab-new):hover {
+  color:var(--it-chrome-ink);background:var(--it-control-hover);
+}
+header.it-shell :is(#it-file-toggle,#it-view-toggle)[aria-expanded=true],
+header.it-shell #it-primary-tools:has(#export-toggle[aria-expanded=true]) {
+  color:var(--it-chrome-ink);background:var(--it-control-open);
+}
+header.it-shell #document-tabs {--it-file-tab-height:30px;margin-inline-start:4px;padding-inline-start:0;position:relative;}
+header.it-shell #document-tabs::before {content:none;}
+header.it-shell #document-tab-track {grid-template-rows:var(--it-file-tab-height);}
+header.toolbar.it-shell #document-tabs .tab-label {
+  position:relative;height:var(--it-file-tab-height);overflow:visible;border:0;border-radius:0;background:transparent;padding-inline:13px 31px;
+  box-shadow:none;font-size:12px;line-height:1.2;letter-spacing:0;color:var(--it-chrome-muted);
+}
+header.toolbar.it-shell #document-tabs .tab-label.active {
+  color:var(--it-chrome-ink);background:transparent;box-shadow:none;font-weight:650;
+}
+/* Hover and selection describe the same file footprint, including while its
+   separate close target owns the pointer. Neither state moves the hit area. */
+header.toolbar.it-shell #document-tabs .tab-label:is(:hover,[data-close-hover],:focus-visible) {
+  color:var(--it-chrome-ink);background:var(--it-chrome-hover);
+}
+/* Only two adjacent inactive files need a divider. It sits in the existing
+   column gap and does not become an extra hit target or consume name width. */
+header.toolbar.it-shell #document-tabs .tab-label:not(.active) + .tab-label:not(.active)::before {
+  content:"";position:absolute;inset-block:9px;inset-inline-start:calc(var(--file-tab-gap,3px) / -2);
+  inline-size:1px;background:var(--it-tab-rule);pointer-events:none;
+}
+/* Hover face, interactive file and selected underline share both boundaries. */
+header.toolbar.it-shell #document-tabs .tab-label::after {
+  content:"";position:absolute;inset-inline:0;inset-block-end:0;
+  block-size:2px;background:var(--it-title-accent);opacity:0;pointer-events:none;
+}
+header.toolbar.it-shell #document-tabs .tab-label.active::after {opacity:1;}
+header.toolbar.it-shell #document-tabs .tab-close {
+  position:relative;color:var(--it-tab-close-rest);opacity:1;
+}
+header.toolbar.it-shell #document-tabs .tab-close:is([data-current-file],[data-tab-hover],:hover,:focus-visible) {
+  color:var(--it-chrome-muted);
+}
+header.toolbar.it-shell #document-tabs .tab-close:is(:hover,:focus-visible) {background:var(--it-control-hover);}
+header.toolbar.it-shell #document-tabs .tab-close > svg.lucide-close {inline-size:12px;block-size:12px;stroke-width:1.9;}
+header.it-shell > #tab-new {inline-size:26px;margin:0;}
+header.it-shell > .it-drag-space {position:relative;min-inline-size:12px;container-type:inline-size;}
+header.it-shell.it-compact-frame > .it-drag-space {min-inline-size:26px;}
+#it-output-slot {flex:none;}
+#it-output-slot:empty {display:none;}
+
+/* Building is secondary to the output switcher. It has a named action and
+   no saturated fill. Text and button widths stay put while a build runs. */
+#it-primary-tools {
+  position:relative;display:flex;flex:none;align-items:center;gap:0;margin-inline-start:4px;
+  border-radius:var(--it-control-radius);background:transparent;
+}
+header.it-shell #it-primary-tools:not(:has(#export-toggle[aria-expanded=true])):has(#it-typeset:not([aria-disabled=true]):hover,#export-toggle:hover) {
+  background:var(--it-control-hover);
+}
+header.it-shell #it-primary-tools #it-typeset {
+  width:auto;height:var(--it-control-height);gap:5px;padding:0 3px 0 6px;border-radius:var(--it-control-radius);
+  background:transparent;color:var(--it-chrome-muted);
+  font:var(--it-action-type);
+}
+header.it-shell #it-typeset .it-compile-glyph {display:inline-flex;flex:none;inline-size:15px;block-size:15px;}
+header.it-shell #it-typeset svg {width:100%;height:100%;color:currentColor;}
+header.it-shell #it-typeset .it-compile-label {white-space:nowrap;}
+/* Actual text metrics, not visual translation: both label line boxes and
+   their shaped font baselines centre on their respective button targets. */
+header.toolbar.it-shell #it-output-tools #it-output-view-label,
+header.toolbar.it-shell #it-primary-tools .it-compile-label {font:var(--it-action-type);letter-spacing:0;}
+@keyframes it-compiling {to {transform:rotate(1turn);}}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-motion=reduced]) header.it-shell #it-typeset[aria-busy=true] svg {animation:it-compiling 1.15s linear infinite;}
+}
+header.it-shell #it-primary-tools #export-toggle {
+  position:relative;width:24px;min-width:0;height:var(--it-control-height);padding:0;box-shadow:none;
+  color:var(--it-chrome-muted);background:transparent;border:0;border-radius:var(--it-control-radius);
+}
+/* Point precisely at either half while closed. Once a menu is open there is
+   one uniform coat across both faces, even with the cursor on the arrow. */
+header.it-shell #it-primary-tools:not(:has(#export-toggle[aria-expanded=true])) :is(#it-typeset:not([aria-disabled=true]),#export-toggle):hover {
+  color:var(--it-chrome-ink);background:var(--it-control-rest);
+}
+header.it-shell #it-primary-tools:has(#export-toggle[aria-expanded=true]) :is(#it-typeset,#export-toggle) {
+  color:var(--it-chrome-ink);background:transparent;
+}
+header.it-shell #it-primary-tools #it-typeset[aria-disabled=true] {opacity:.68;cursor:default;}
+header.it-shell :is(#it-view-toggle,#it-output-actions-toggle,#export-toggle)[aria-expanded=true] > :is(.lucide-chevron,.lucide-chevron-down) {transform:rotate(180deg);}
+/* Only paint and the decorative underline/chevron move. The native drag
+   rectangle, focus outlines, and every button's true hit box stay still. */
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root:not([data-motion=reduced]) header.it-shell :is(#it-file-toggle,#it-view-toggle,#tab-new,.tab-label,.tab-close,
+    #it-output-tabs button,#it-output-actions-toggle,#it-primary-tools,#it-typeset,#export-toggle) {
+    transition:background-color var(--it-motion-out,110ms) var(--it-motion-ease,cubic-bezier(.2,.8,.2,1));
+  }
+  :root:not([data-motion=reduced]) header.it-shell :is(#it-file-toggle,#it-view-toggle,#tab-new,.tab-label,.tab-close,
+    #it-output-tabs button,#it-output-actions-toggle,#it-primary-tools,#it-typeset,#export-toggle):is(:hover,[aria-expanded=true]),
+  :root:not([data-motion=reduced]) header.it-shell #it-primary-tools:has(#export-toggle[aria-expanded=true]) {
+    transition-duration:var(--it-motion-in,150ms);
+  }
+  :root:not([data-motion=reduced]) header.toolbar.it-shell #document-tabs .tab-label::after {
+    transform:scaleX(.93);
+    transition:opacity var(--it-motion-out,110ms) var(--it-motion-ease,cubic-bezier(.2,.8,.2,1)),
+      transform var(--it-motion-out,110ms) var(--it-motion-ease,cubic-bezier(.2,.8,.2,1));
+  }
+  :root:not([data-motion=reduced]) header.toolbar.it-shell #document-tabs .tab-label.active::after {
+    transform:scaleX(1);transition-duration:var(--it-motion-in,150ms);
+  }
+  :root:not([data-motion=reduced]) header.it-shell :is(#it-view-toggle,#it-output-actions-toggle,#export-toggle) > :is(.lucide-chevron,.lucide-chevron-down) {
+    transition:transform var(--it-motion-out,110ms) var(--it-motion-ease,cubic-bezier(.2,.8,.2,1));
+  }
+  :root:not([data-motion=reduced]) header.it-shell :is(#it-view-toggle,#it-output-actions-toggle,#export-toggle)[aria-expanded=true] > :is(.lucide-chevron,.lucide-chevron-down) {
+    transition-duration:var(--it-motion-in,150ms);
+  }
+}
+header.it-shell #it-window-actions {margin-inline:clamp(16px,2.5vw,26px) 0;}
+body:has(.it-shell) #workspace {
+  height:calc(100vh - var(--it-title-height) - var(--it-status-height));
+  height:calc(100dvh - var(--it-title-height) - var(--it-status-height));
+}
+.it-shell-menu .it-menu-heading {padding:5px 10px 3px;color:var(--muted);font:570 11px/1.3 var(--ui-font);}
+
+#workspace .source-controls {display:none;}
+#it-preview-zoom:focus-visible {outline:2px solid var(--accent);outline-offset:-2px;}
+#workspace.preview-only #preview-scroll {padding-inline:var(--desk-edge);}
+
+@media (min-width:641px) and (max-width:879px) {
+  /* Reclaim decorative gutters at the native minimum. Keep the two
+     document controls, View's breathing room, and the 24px drag lane. */
+  header.toolbar.it-shell {padding-inline-start:8px;}
+  header.it-shell #it-brand-mark {padding-inline-end:1px;}
+  header.it-shell #document-tabs {margin-inline-start:3px;}
+  header.it-shell #it-view-toggle {inline-size:34px;margin-inline:0 1px;}
+  header.it-shell #it-primary-tools {margin-inline-start:2px;}
+  header.it-shell #it-primary-tools #it-typeset {gap:4px;padding-inline:4px 2px;}
+  header.it-shell #it-typeset .it-compile-glyph {inline-size:13px;block-size:13px;}
+}
+@media (min-width:641px) and (max-width:960px) {
+  header.toolbar.it-shell {gap:3px;}
+  /* Reserve the narrow View trigger's breathing room without stealing it
+     from either the document tabs or the native dragging area. */
+  header.it-shell #it-window-actions {margin-inline-start:10px;}
+  header.it-shell.it-compact-frame > .it-drag-space {min-inline-size:24px;}
+}
+@media (max-width:640px) {
+  header.toolbar.it-shell {padding-inline:6px 0;gap:2px;}
+  header.it-shell #document-tabs {margin-inline-start:1px;}
+  header.it-shell #it-window-actions {margin-inline:10px 0;}
+  header.it-shell.it-compact-frame > .it-drag-space {min-inline-size:15px;}
+  /* Compact web surfaces can be narrower than the 800px native app. Keep
+     both output modes and all actions, trade only the Compile text for its
+     named icon, and leave the document name and close within the rail. */
+  header.it-shell #it-typeset .it-compile-label {display:none;}
+  header.it-shell #it-primary-tools #it-typeset {inline-size:27px;padding-inline:0;}
+  header.it-shell #it-primary-tools {margin-inline-start:0;}
+  header.it-shell #it-view-toggle {inline-size:30px;margin-inline:0;}
+  header.it-shell #it-view-toggle > .lucide-chevron {display:none;}
+  header.it-shell #it-brand-mark {padding-inline-end:0;}
+  header.it-shell #it-brand-mark .it-app-mark {inline-size:21px;block-size:21px;flex-basis:21px;}
+}
+@media (max-width:520px) {
+  header.it-shell #it-window-actions {margin-inline:6px 0;}
+}
+@media (forced-colors:active) {
+  :root header.toolbar.it-shell {--it-title-divider:CanvasText;}
+  header.it-shell :is(#it-file-toggle,#it-view-toggle,#it-output-actions-toggle)[aria-expanded=true],
+  header.it-shell #it-primary-tools:has(#export-toggle[aria-expanded=true]) {outline:1px solid ButtonText;outline-offset:-1px;}
+  header.toolbar.it-shell #document-tabs .tab-label:not(.active) + .tab-label:not(.active)::before {background:GrayText;forced-color-adjust:none;}
+  header.toolbar.it-shell #document-tabs .tab-label.active {
+    forced-color-adjust:none;background:transparent;color:CanvasText;
+  }
+  header.toolbar.it-shell #document-tabs .tab-label.active::after {background:Highlight;}
+  header.toolbar.it-shell #document-tabs .tab-label.active:focus-visible {outline:1px dashed Highlight;outline-offset:-3px;}
+  #it-preview-zoom {border:1px solid ButtonText;}
+}
+/* An incomplete TeX block is an editorial mark, not a yellow alert card.
+   Keep the source excerpt legible in the user's own theme. These selectors
+   only affect the live proof, never the printed document. */
+#workspace #rendered {--it-query-mark:#91590a;}
+:root[data-theme='dark'] #workspace #rendered {--it-query-mark:#d5a25e;}
+#workspace #rendered .render-block.stale {
+  border:0;border-inline-start:2px solid var(--it-query-mark);padding-inline-start:8px;
+}
+#workspace #rendered .unfinished {
+  color:var(--ink);background:color-mix(in srgb,var(--code) 95%,var(--it-query-mark));
+  border:0;border-radius:2px;box-shadow:none;padding:6px 9px;
+  font:450 .81em/1.5 var(--editor-font,monospace);white-space:pre-wrap;overflow-wrap:anywhere;
+}
+@media (forced-colors:active){
+  #workspace #rendered .render-block.stale {border-inline-start-color:Highlight;}
+  #workspace #rendered .unfinished {background:Canvas;color:CanvasText;}
+}

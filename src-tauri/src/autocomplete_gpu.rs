@@ -28,18 +28,9 @@ impl GpuEngine {
                     .find(|d| matches!(d.device_type,"discrete"|"integrated"))
             })
             .ok_or("No hardware Vulkan adapter found; no CPU fallback was used")?;
-        let tokenizer = [
-            root.join("tokenizer.json"),
-            root.join("ov-int4/tokenizer.json"),
-        ]
-        .into_iter()
-        .find(|p| p.is_file());
-        let model = SeamModel::load_with(
-            &root.join("qwen-base-q4_k_m.gguf"),
-            tokenizer.as_deref(),
-            cfg,
-        )
-        .map_err(|e| e.to_string())?;
+        let tokenizer = super::assets::tokenizer_path(root);
+        let model = SeamModel::load_with(&super::assets::model_path(root), tokenizer.as_deref(), cfg)
+            .map_err(|e| e.to_string())?;
         let session = model
             .vulkan_session_on(Some(adapter.index), 4096)
             .map_err(|e| e.to_string())?;

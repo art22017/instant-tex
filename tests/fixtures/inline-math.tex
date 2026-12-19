@@ -1,0 +1,31 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T2A]{fontenc}
+  \usepackage[utf8]{inputenc}
+\else
+  \usepackage{fontspec}
+  \IfFontExistsTF{CMU Serif}{\setmainfont{CMU Serif}}{\setmainfont{DejaVu Serif}}
+\fi
+\usepackage[russian]{babel}
+\usepackage{amsmath}
+\begin{document}
+\section*{Производная в точке}
+Найти производную функции \(f(x)=x^2\) в точке \(x=3\).
+
+\[ \frac{df}{dx}=2x,\qquad 2(3)=6. \]
+\textbf{Ответ:} шесть.
+
+\section*{Проверка переноса}
+Ряд имеет вид \(S=x_1+x_2+x_3+x_4+x_5+x_6+x_7+x_8+x_9+x_{10}+x_{11}+x_{12}+x_{13}+x_{14}+x_{15}\), после него остаётся обычный текст.
+
+Явная дуга переноса: \(a=b\allowbreak+c\). Высокие скобки: \(\left|\frac{x}{y}\right|=1\).
+
+Найти производную функции \(f(x)=x^2\), затем проверить результат. Случай \(y=4\); окончание \(z=5\).
+Обычная переменная \(x\) не меняет поведения.
+
+\[ D=x_1+x_2+x_3+x_4+x_5+x_6+x_7+x_8+x_9+x_{10}+x_{11}+x_{12} \]
+
+\newpage
+После явного разрыва в печати.
+\end{document}

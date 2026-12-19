@@ -1,0 +1,53 @@
+/* One achromatic optical layer sits in front of the scroll surfaces but
+   behind all title controls. No painted accent, synthetic bars, background
+   screenshot or duplicate document. The actual texture has grayscale pixels. */
+#it-workbench-glass {display:none;}
+header.toolbar.it-shell {z-index:12;background:var(--surface);border-block-end-color:var(--border);}
+:root.it-native-glass header.toolbar.it-shell {background:transparent;border-block-end-color:transparent;}
+:root.it-native-glass #it-workbench-glass {
+  display:block;position:fixed;inset:0 0 auto;height:calc(var(--it-title-height,50px) + 14px);
+  pointer-events:none;z-index:10;
+  /* Keep moving letterforms fully diffused through the title seam (including
+     tall headings). The taper belongs to the scrolling document, not the
+     control faces. It reaches true zero before the first resting text row. */
+  --it-glass-mask:linear-gradient(to bottom,#000 0 var(--it-title-height,50px),
+    rgb(0 0 0 / .96) calc(100% - 12px),rgb(0 0 0 / .72) calc(100% - 9px),
+    rgb(0 0 0 / .34) calc(100% - 5px),rgb(0 0 0 / .08) calc(100% - 2px),transparent 100%);
+}
+#it-workbench-glass::before,#it-workbench-glass::after {
+  content:'';position:absolute;inset:0;pointer-events:none;
+  -webkit-mask-image:var(--it-glass-mask);mask-image:var(--it-glass-mask);
+}
+#it-workbench-glass::before {
+  background:color-mix(in srgb,var(--code) 64%,transparent);
+  -webkit-backdrop-filter:blur(var(--it-glass-blur,23px)) saturate(0);
+  backdrop-filter:blur(var(--it-glass-blur,23px)) saturate(0);
+}
+#it-workbench-glass::after {
+  background:transparent url('./appearance-grain.png') repeat;
+  /* Grain strength is 0..1. Grain is suspended in the glass, not opaque
+     ink: even at full strength it must transmit the optical backdrop
+     and preserve the contrast of labels resting directly on the glass.
+     The mask independently takes both effects to zero. */
+  opacity:calc(.29 * var(--it-glass-grain,.083));
+}
+#workspace .source-panel {background:var(--code);}
+#workspace .preview-panel:not(.compile-selected) {background:var(--page);}
+/* Keep the dock/divider at titlebar.bottom for pointer, focus and layout
+   geometry. Only native text scrollers extend behind the overlaid material.
+   In the ordinary/resting state all first lines are below the controls. */
+:root.it-native-glass body:has(.it-shell) #workspace .source-panel,
+:root.it-native-glass body:has(.it-shell) #workspace .preview-panel:not(.compile-selected) {
+  margin-block-start:calc(0px - var(--it-title-height));
+}
+:root.it-native-glass body:has(.it-shell) #workspace .cm-content {
+  padding-block-start:calc(var(--it-title-height) + var(--it-source-rest,18px))!important;
+}
+:root.it-native-glass #workspace .preview-panel:not(.compile-selected) #preview-scroll {
+  padding-block-start:calc(var(--it-title-height) + max(var(--desk-lead,14px),14px));
+  scroll-padding-block-start:calc(var(--it-title-height) + 11px);
+}
+@media (forced-colors:active),(prefers-reduced-transparency:reduce) {
+  #it-workbench-glass {display:none!important;}
+  header.toolbar.it-shell {background:var(--surface,Canvas)!important;}
+}

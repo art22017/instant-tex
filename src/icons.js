@@ -1,4 +1,37 @@
-import {createElement,FilePlus,FolderOpen,SavePen,Save,Download,Image,Copy,FileText,CircleHelp,Sigma,Minus,Plus,Expand,X,Sparkles,Send,Square,Settings,TriangleAlert,Moon,Sun,History,MessageSquarePlus,Trash2,Check,Pencil,Search,BookOpen,ChevronDown} from 'lucide';
-const icons={new:FilePlus,open:FolderOpen,save:Save,saveAs:SavePen,export:Download,image:Image,copy:Copy,pdf:FileText,help:CircleHelp,example:Sigma,minus:Minus,plus:Plus,expand:Expand,close:X,ai:Sparkles,send:Send,stop:Square,settings:Settings,warning:TriangleAlert,moon:Moon,sun:Sun,history:History,chat:MessageSquarePlus,trash:Trash2,check:Check,edit:Pencil,search:Search,read:BookOpen,chevron:ChevronDown};
-export function icon(name){return createElement(icons[name]||CircleHelp,{width:18,height:18,'stroke-width':1.8,'aria-hidden':'true',class:'lucide lucide-'+name}).outerHTML;}
-export function mountIcons(root=document){root.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));}
+import {
+  createElement, ArrowDownToLine, BookOpen, BotMessageSquare, Check, ChevronDown,
+  CircleAlert, CircleHelp, CloudDownload, CodeXml, Columns2, Copy, Download, Expand, FileCode, FilePlus, FileText, FolderOpen, History, Image,
+  Menu, MessageCircle, MessageSquarePlus, Minus, Moon, Palette, PanelTop, Paperclip, Pencil, Plus, Printer, RefreshCw, Save, SavePen, Search, Send,
+  Settings, Sparkles, Square, Sun, TextCursor, TextCursorInput, Trash2, TriangleAlert, X,
+} from 'lucide';
+
+// A caret after typed text and two quieter segments of offered text.
+const TextSuggestion = [
+  ['path',{d:'M3 8h7m1-3v6m-8 5h14'}],
+  ['path',{d:'M15 8h2m3 0h1',opacity:.67}],
+];
+
+const icons = {
+  appMenu:Menu, typeset:FileText, new:FilePlus, open:FolderOpen, save:Save, saveAs:SavePen, export:Download, cloudDownload:CloudDownload, print:Printer,
+  image:Image, attachment:Paperclip, copy:Copy, pdf:FileText, help:CircleHelp, example:FileCode, minus:Minus,
+  plus:Plus, expand:Expand, close:X, ai:Sparkles, aiChat:BotMessageSquare, send:Send, stop:Square,
+  settings:Settings, appearance:Palette, error:CircleAlert, warning:TriangleAlert, moon:Moon, sun:Sun, history:History,
+  chat:MessageSquarePlus, assistant:MessageCircle, trash:Trash2, check:Check, edit:Pencil, search:Search,
+  read:BookOpen, write:TextCursorInput, bodyJump:ArrowDownToLine, inlineCursor:TextCursor, textSuggestion:TextSuggestion, chevron:ChevronDown, window:PanelTop, windowMaximize:Square,
+  windowRestore:Copy, refresh:RefreshCw, localCompletion:CodeXml,
+  layoutWrite:CodeXml, layoutSplit:Columns2, layoutRead:FileText,
+  problems:CircleAlert,
+};
+
+export function iconElement(name, owner=document) {
+  const svg=createElement(Object.hasOwn(icons,name) ? icons[name] : CircleHelp,{
+    width:18,height:18,'stroke-width':1.8,'aria-hidden':'true',focusable:'false',class:'lucide lucide-'+name,
+  });
+  return svg.ownerDocument === owner ? svg : owner.importNode(svg,true);
+}
+
+export function icon(name) {return iconElement(name).outerHTML;}
+
+export function mountIcons(root=document) {
+  root.querySelectorAll('[data-icon]').forEach(el=>el.replaceChildren(iconElement(el.dataset.icon,el.ownerDocument)));
+}

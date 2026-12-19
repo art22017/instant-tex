@@ -1,0 +1,265 @@
+/* The output chooser and document build are peers in the titlebar, not
+   separate toolbars. Fixed tab measure means "PDF ready" never shifts them. */
+header.it-shell #it-output-slot:not(:empty) {display:flex;align-items:center;gap:3px;}
+#it-output-slot .output-tabs {
+  display:flex;align-items:stretch;gap:2px;min-inline-size:0;border-radius:var(--it-control-radius,5px);
+  background:var(--it-control-rest,var(--code));
+}
+#it-output-slot .output-tabs button {
+  position:relative;isolation:isolate;inline-size:auto;min-inline-size:36px;block-size:var(--it-control-height,29px);
+  padding-inline:8px;border:0;border-radius:var(--it-control-radius,5px);
+  color:var(--it-chrome-muted,var(--muted));background:transparent;
+  white-space:nowrap;font:645 12px/1.3 var(--ui-font,system-ui,sans-serif);
+}
+#it-output-slot .output-tabs button:hover {
+  color:var(--it-chrome-ink,var(--ink));background:var(--it-chrome-hover,var(--hover));
+}
+#it-output-slot .output-tabs [aria-selected=true],
+#it-output-slot .output-tabs [aria-selected=true]:hover {
+  color:var(--it-mode-ink,var(--ink));background:transparent;
+}
+#it-output-slot .output-tabs button::after {
+  content:'';position:absolute;inset:2px;z-index:-1;pointer-events:none;border-radius:3px;opacity:0;
+  background:var(--it-mode-face,var(--selected));
+}
+#it-output-slot .output-tabs [aria-selected=true]::after {opacity:1;}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root:not([data-motion=reduced]) #it-output-slot .output-tabs button::after {
+    transform:translateX(var(--it-mode-nudge,3px));
+    transition:opacity var(--it-motion-out,110ms) var(--it-motion-ease,cubic-bezier(.2,.8,.2,1)),
+      transform var(--it-motion-out,110ms) var(--it-motion-ease,cubic-bezier(.2,.8,.2,1));
+  }
+  #it-output-slot #output-compiled-tab {--it-mode-nudge:-3px;}
+  :root:not([data-motion=reduced]) #it-output-slot .output-tabs [aria-selected=true]::after {
+    transform:translateX(0);transition-duration:var(--it-motion-in,150ms);
+  }
+}
+/* Do not encode readiness in a cryptic dot. Keep width and expose status through accessible description and View. */
+#it-output-slot #output-compiled-tab {padding-inline:10.5px;}
+#it-output-slot .output-tabs button:focus-visible,#workspace-pdf:focus-visible {
+  outline:2px solid var(--accent);outline-offset:-2px;
+}
+#it-output-tools {display:flex;flex:none;align-items:center;min-inline-size:0;}
+#it-output-tools #it-output-actions-toggle {
+  inline-size:77px;block-size:var(--it-control-height,29px);gap:3px;padding-inline:6px;
+  border-radius:var(--it-control-radius,5px);color:var(--it-chrome-ink,var(--ink));
+  background:var(--it-control-rest,var(--code));white-space:nowrap;
+  font:580 11px/1.3 var(--ui-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;
+}
+#it-output-tools #it-output-view-label {font-weight:650;}
+#it-output-tools #it-output-page-value {
+  flex:none;min-inline-size:0;white-space:nowrap;font-weight:650;
+}
+#it-output-tools #it-output-zoom-value {color:var(--it-chrome-muted,var(--muted));}
+#it-output-tools #it-output-actions-toggle[data-pdf-page] {gap:4px;}
+/* View's name and chevron never turn into an anonymous page counter.
+   Zoom is a separate choice inside the popover when reading a PDF. */
+#it-output-tools [data-pdf-page] #it-output-zoom-value {display:none;}
+#it-output-tools [data-pdf-page-tight] #it-output-page-value {display:none;}
+#it-output-tools [data-pdf-page] #it-output-page-value {font:500 10px/1 var(--ui-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;color:var(--it-chrome-muted,var(--muted));}
+#it-output-tools #it-output-actions-toggle > svg {flex:none;}
+#it-output-tools #it-output-actions-toggle svg {inline-size:11px;block-size:11px;}
+#it-output-tools #it-output-actions-toggle:enabled:not([aria-expanded=true]):hover {background:var(--it-control-hover,var(--hover));}
+#it-output-tools #it-output-actions-toggle[aria-expanded=true] {background:var(--it-control-open,var(--selected));}
+#it-output-tools #it-output-actions-toggle:disabled {color:var(--it-tab-close-rest,var(--muted));opacity:1;}
+#it-output-tools #it-output-actions-toggle:disabled #it-output-zoom-value {color:inherit;}
+/* Preserve the document rail and the native drag lane on compact windows.
+   The labelled trigger, accessible value and selected preset stay in place. */
+@media (max-width:960px) {
+  #it-output-tools #it-output-actions-toggle {inline-size:74px;}
+  #it-output-tools #it-output-zoom-value {display:none;}
+  #it-output-tools #it-output-actions-toggle[data-pdf-page] {gap:2px;padding-inline:6px;}
+  #it-output-tools [data-pdf-page-long] #it-output-page-value {display:none;}
+  #it-output-tools #it-output-actions-toggle svg {inline-size:9px;}
+}
+@media (max-width:640px) {
+  header.it-shell #it-output-slot:not(:empty) {gap:0;}
+  #it-output-slot .output-tabs button {padding-inline:6px;min-inline-size:30px;}
+  #it-output-slot #output-compiled-tab {padding-inline:8.5px;}
+  #it-output-tools #it-output-actions-toggle {inline-size:48px;gap:2px;padding-inline:6px;}
+  #it-output-tools [data-pdf-page] #it-output-page-value {display:none;}
+}
+
+/* One anchored tools panel holds the native zoom field / less frequent PDF
+   commands without obscuring a permanent strip of either working canvas. */
+#it-output-actions {
+  position:fixed;z-index:75;display:flex;flex-direction:column;gap:5px;
+  inline-size:max-content;min-inline-size:min(205px,calc(100vw - 12px));max-inline-size:min(260px,calc(100vw - 12px));
+  max-block-size:calc(100dvh - 60px);overflow:auto;
+  padding:6px;border:1px solid var(--border);border-radius:6px;
+  color:var(--ink);background:var(--surface);
+  box-shadow:0 6px 20px #11192333;font:500 12px/1.4 var(--ui-font,system-ui,sans-serif);
+}
+#it-output-actions :is(#it-instant-options,#it-pdf-options,#it-pdf-display) {display:grid;gap:5px;}
+#it-output-actions :is(#it-pdf-display,.docked-pdf-actions) {border-block-start:1px solid var(--border);padding-block-start:4px;}
+#it-output-actions .output-zoom-heading,#it-output-actions .pdf-paging-label {
+  color:var(--muted);padding-inline-start:5px;font-weight:600;
+}
+#it-output-actions :is(input,button):focus-visible {outline:1px solid var(--utility-focus,var(--ink));outline-offset:-2px;}
+#it-output-actions .pdf-paging-group {
+  display:flex;align-items:center;justify-content:end;gap:2px;min-block-size:30px;padding-inline:0 2px;
+}
+#it-output-actions .pdf-number {
+  min-inline-size:32px;text-align:center;white-space:nowrap;
+  font:500 11px/1.3 var(--ui-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;
+}
+#it-output-actions .docked-pdf-actions .pdf-pages {
+  display:grid;gap:2px;margin:0;
+}
+#it-output-actions :is(.pdf-prev,.pdf-next,.pdf-locate,.pdf-page-text) {
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 27px;
+  inline-size:27px;block-size:27px;min-height:0;padding:2px;margin:0;
+  border:0;border-radius:4px;background:transparent;color:inherit;
+}
+#it-output-actions :is(.pdf-prev,.pdf-next,.pdf-locate,.pdf-page-text):hover:enabled {
+  background:var(--it-chrome-hover,var(--hover));
+}
+#it-output-actions :is(.pdf-prev,.pdf-next,.pdf-locate,.pdf-page-text) svg {
+  inline-size:15px;block-size:15px;stroke-width:1.75;
+}
+#it-output-actions .pdf-paging-label {margin-inline-end:auto;}
+#it-output-actions .pdf-page-range {
+  display:inline-flex;align-items:center;gap:5px;padding-inline:2px 1px;font-variant-numeric:tabular-nums;
+}
+#it-output-actions .pdf-page-range .pdf-page-entry {
+  inline-size:calc(var(--pdf-page-digits,2) * 1ch + 12px);block-size:24px;padding:1px 5px;text-align:center;
+  border:0;border-radius:0;background:transparent;color:inherit;font:670 12px/1.3 var(--ui-font,system-ui,sans-serif);
+  font-variant-numeric:inherit;
+}
+#it-output-actions .pdf-page-range .pdf-page-entry:enabled {border-block-end:1px solid var(--muted);}
+#it-output-actions .pdf-page-range .pdf-page-entry:focus-visible {outline-offset:0;}
+#it-output-actions .pdf-page-entry::selection {background:var(--selected);color:var(--ink);}
+#it-output-actions .pdf-page-count {color:var(--muted);white-space:nowrap;}
+#it-output-actions :is(.pdf-prev,.pdf-next):disabled {color:var(--muted);opacity:.55;}
+#it-output-actions .pdf-page-status {position:absolute;width:1px;height:1px;min-inline-size:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+#it-output-actions :is(.pdf-locate,.pdf-page-text) {
+  justify-content:start;inline-size:100%;padding-inline:7px;gap:7px;
+  text-align:start;font:inherit;
+}
+#it-output-actions :is(.pdf-locate,.pdf-page-text) svg {flex:none;}
+#it-output-actions .pdf-source-command {display:grid;align-items:center;}
+#it-output-actions .pdf-source-command > * {grid-area:1 / 1;}
+#it-output-actions .pdf-source-command .pdf-locate {padding-inline-end:60px;}
+#it-output-actions .pdf-source-command kbd {
+  justify-self:end;margin-inline-end:7px;pointer-events:none;
+  color:var(--muted);background:none;font:500 10px/1.2 var(--ui-font,system-ui,sans-serif);white-space:nowrap;
+}
+#it-output-actions .pdf-source-group:not(:has(.pdf-locate[hidden])) {display:grid;gap:2px;}
+#it-output-actions .pdf-source-group:has(.pdf-locate[hidden]) {display:none;}
+#it-output-actions .pdf-sync-note {font-size:11px;}
+#it-output-actions .pdf-sync-note:empty {display:none;}
+
+/* Page navigation and Zoom are different jobs, not two stacks of capsules.
+   Fit/integer presets share one quiet row; only the chosen value has paint. */
+/* The page transcript or a shortcut's dialog owns its first visible frame. */
+#it-output-actions[hidden][data-immediate-close] {transition:none!important;}
+#it-output-actions[data-pdf-view] {
+  box-sizing:border-box;inline-size:min(228px,var(--pdf-view-space,calc(100vw - 12px)));
+  min-inline-size:0;padding:4px;
+}
+#it-output-actions #it-pdf-options {container:pdf-view / inline-size;gap:2px;}
+#it-output-actions #it-pdf-display {gap:2px;}
+#it-output-actions .zoom-stepper-row {display:flex;align-items:center;justify-content:space-between;gap:6px;min-block-size:32px;}
+#it-output-actions .zoom-stepper {display:inline-flex;align-items:center;flex:none;border:1px solid var(--border);border-radius:4px;background:var(--utility-field,var(--surface));}
+#it-output-actions .zoom-step-button {width:27px;height:26px;min-height:0;padding:0;display:grid;place-items:center;border:0;border-radius:3px;background:transparent;color:var(--ink);}
+#it-output-actions .zoom-step-button:hover:enabled {background:var(--hover);}
+#it-output-actions .zoom-step-button:disabled {color:var(--muted);opacity:.5;}
+#it-output-actions .zoom-entry {display:inline-flex;align-items:baseline;color:var(--ink);font:600 12px/1.3 var(--ui-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;}
+#it-output-actions .zoom-percent {box-sizing:content-box;width:3.3ch;min-inline-size:0;height:24px;padding:0 1px;border:0;border-radius:2px;text-align:right;font:inherit;color:inherit;background:transparent;}
+#it-output-actions .zoom-unit {padding-inline-end:3px;font:inherit;}
+#it-output-actions .zoom-fit {display:inline-flex;align-items:center;justify-content:flex-start;gap:8px;min-height:26px;inline-size:100%;padding:2px 6px;border:0;border-radius:3px;font:inherit;color:var(--ink);background:transparent;}
+#it-output-actions .zoom-fit:hover {background:var(--hover);}
+#it-output-actions .zoom-fit > svg {visibility:hidden;}
+#it-output-actions .zoom-fit[aria-pressed=true] > svg {visibility:visible;}
+/* A completed jump already highlights the printed line and announces it.
+   Do not squeeze an unrelated sticky receipt into the next control's title. */
+#it-output-actions .pdf-source-group .pdf-sync-note {display:none;}
+@container pdf-view (max-width:198px) {
+  #it-output-actions .pdf-source-command kbd {display:none;}
+  #it-output-actions .pdf-source-command .pdf-locate {padding-inline-end:7px;}
+}
+
+#it-build-feedback-slot {
+  position:absolute;inset:0 4px;display:flex;align-items:center;justify-content:flex-end;
+  pointer-events:none;overflow:hidden;
+}
+#it-build-feedback-slot #workspace-build-status {
+  display:block;max-inline-size:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  color:var(--it-chrome-muted,var(--muted));
+  font:500 11px/1.4 var(--ui-font,system-ui,sans-serif);
+}
+#it-build-feedback-slot #workspace-build-status[data-kind=failed] {color:var(--problem-error,var(--ink));}
+@container (max-width:76px) {
+  #it-build-feedback-slot {display:none;}
+}
+
+/* The compiled viewer maintains its own scroll surface. Neither the chrome
+   popup nor the document canvas rewrites the PDF bytes or its page colors. */
+#workspace-pdf {
+  flex:1 1 auto;min-block-size:0;display:flex;flex-direction:column;
+  background:var(--code);color:var(--ink);font-family:var(--ui-font,system-ui,sans-serif);
+}
+#workspace-pdf .pdf-empty {padding:clamp(22px,6%,54px) var(--desk-edge,24px);max-width:58ch;}
+.pdf-empty h3 {margin:0 0 5px;font:620 16px/1.4 var(--ui-font,system-ui,sans-serif);color:var(--ink);}
+.pdf-empty p {margin:0 0 12px;font:400 13px/1.55 var(--ui-font,system-ui,sans-serif);color:var(--muted);}
+.pdf-empty-actions {display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.pdf-empty-actions button {
+  width:auto;height:auto;min-height:28px;padding:4px 8px;color:var(--ink);border:1px solid var(--border);
+  font:560 12px/1.3 var(--ui-font,system-ui,sans-serif);
+}
+.pdf-empty-actions .pdf-state-options {border-color:transparent;color:var(--muted);font-weight:450;}
+#workspace .preview-panel #workspace-pdf-reader {
+  flex:1 1 auto;min-height:0;overflow:auto;
+  /* Use the workbench's native thumb and matching track. A separate
+     scrollbar-width value here would suppress that paint in Blink. */
+  scrollbar-gutter:stable both-edges;
+  padding:0 12px 14px;background:var(--code);
+}
+#workspace-pdf-reader .pdf-sheet {
+  margin:12px auto 0;inline-size:100%;max-inline-size:none;
+  --pdf-edge:color-mix(in srgb,var(--ink) 37%,var(--code));
+  --pdf-contact:rgb(0 0 0 / .11);
+  --pdf-lift:rgb(0 0 0 / .16);
+}
+:root[data-theme=dark] #workspace-pdf-reader .pdf-sheet {
+  --pdf-edge:color-mix(in srgb,var(--ink) 48%,var(--code));
+  --pdf-contact:rgb(0 0 0 / .48);
+  --pdf-lift:rgb(0 0 0 / .38);
+}
+/* Elevate the frame, not the ink. Its outside shadow also stays in place
+   while the bitmap is hidden for a palette-only repaint. */
+#workspace-pdf-reader .pdf-sheet:has(> canvas) {
+  box-shadow:0 0 0 1px var(--pdf-edge),0 2px 4px var(--pdf-contact),0 5px 13px 1px var(--pdf-lift);
+}
+#workspace-pdf-reader .pdf-sheet canvas {box-shadow:none;}
+@media (forced-colors:active) {
+  #workspace-pdf-reader .pdf-sheet:has(> canvas) {box-shadow:none;outline:1px solid CanvasText;}
+}
+@media print {
+  #workspace-pdf-reader .pdf-sheet:has(> canvas) {box-shadow:none;outline:none;}
+}
+#workspace-pdf-reader .pdf-text,#workspace-pdf-reader .pdf-read-state {
+  color:var(--ink);font:400 12px/1.5 var(--ui-font,system-ui,sans-serif);
+}
+#workspace-pdf .pdf-sync-explanation,#compiled-preview .pdf-sync-explanation {
+  flex:none;margin:0;padding:5px 16px;color:var(--ink);background:var(--surface);
+  font:500 12px/1.45 var(--ui-font,system-ui,sans-serif);
+}
+@media (pointer:coarse) {
+  #workspace .preview-panel #workspace-pdf-reader {padding-inline:16px;}
+}
+@media (forced-colors:active) {
+  #it-output-slot .output-tabs [aria-selected=true],#it-output-slot .output-tabs [aria-selected=true]:hover {
+    forced-color-adjust:none;background:Highlight;color:HighlightText;
+  }
+  #it-output-slot .output-tabs [aria-selected=true]::after {display:none;}
+  #it-output-slot .output-tabs [aria-selected=true]:focus-visible {outline:1px dashed HighlightText;outline-offset:-3px;}
+  #it-output-actions,#it-output-actions .pdf-page-range .pdf-page-entry:enabled {border-color:ButtonText;}
+  #it-output-actions :is(.pdf-prev,.pdf-next):disabled {color:GrayText;opacity:1;}
+  #it-output-actions :is(input,button):focus-visible {outline:2px solid Highlight;}
+  #it-output-actions .pdf-page-entry::selection {background:Highlight;color:HighlightText;}
+  #it-output-actions .zoom-stepper {border-color:ButtonText;}
+  #it-output-actions .zoom-step-button:disabled {color:GrayText;opacity:1;}
+  #it-output-actions .zoom-fit[aria-pressed=true] > svg {color:Highlight;}
+
+}

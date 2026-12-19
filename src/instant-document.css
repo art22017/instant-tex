@@ -1,0 +1,87 @@
+/* Instant is a continuous reading surface, not a paginated sheet. Its surface
+   aliases the editor's; typography stays independent and exports are untouched. */
+@media screen {
+  #workspace #preview-scroll {color:var(--instant-ink,var(--ink));background:var(--instant-paper,var(--code));}
+  /* Keep the reading measure optically centered even when the real scrollbar
+     is painted only on one side. Preserve its previous usable width. */
+  @supports (scrollbar-gutter:stable both-edges) {
+    #workspace #preview-scroll {
+      scrollbar-gutter:stable both-edges;
+      padding-inline:max(10px,calc(var(--desk-edge) - 5px));
+    }
+  }
+  #workspace #preview-scroll > #paper {color:var(--instant-ink);background:transparent;border:0;border-radius:0;box-shadow:none;}
+  #workspace #preview-scroll :is(#rendered,#preview-empty) {max-inline-size:min(100%,68ch);}
+  #workspace #preview-scroll #rendered {line-height:1.55;}
+  #workspace #preview-scroll #rendered > .render-block > p {margin-block:.65em;}
+  @supports (text-wrap:pretty) {
+    #workspace #preview-scroll #rendered > .render-block:not(.stale) > p {text-wrap:pretty;}
+  }
+  #workspace #preview-scroll #rendered > .render-block > :is(h1,h2,h3) {
+    color:var(--instant-ink);text-wrap:balance;font-weight:700;line-height:1.19;
+  }
+  #workspace #preview-scroll #rendered h1 {
+    font-size:1.46em;
+    /* Use the existing preview container. A small, continuous scale keeps a
+       cramped title out of the body's size range without counteracting zoom. */
+    font-size:clamp(1.32em,.92em + 2.2cqi,1.46em);letter-spacing:-.021em;
+  }
+  #workspace #preview-scroll #rendered h2 {font-size:1.17em;letter-spacing:-.012em;}
+  #workspace #preview-scroll #rendered h3 {font-size:1.05em;letter-spacing:0;}
+  #workspace #preview-scroll #rendered > .render-block:where(:not(:empty)) ~ .render-block > :is(h1,h2,h3) {
+    margin-block-start:1.25em;
+  }
+  #workspace #preview-scroll #rendered > .render-block:has(> :is(h1,h2,h3)) + .render-block > :is(p,h1,h2,h3,.katex-display,.tex-list) {margin-block-start:.43em;}
+  #workspace #preview-scroll .render-block > .katex-display {margin-block:.85em;padding-block:.12em;}
+  #workspace #preview-scroll .tex-equation {column-gap:.7em;margin-block:.6em;}
+  #workspace #preview-scroll .tex-equation .katex-display {margin-block:.1em;}
+  #workspace #preview-scroll .tex-equation-number {color:var(--instant-muted);font-size:.87em;font-variant-numeric:tabular-nums;}
+  #workspace #preview-scroll :is(.tex-figure,.tex-table) {margin-block:1.1em;}
+  #workspace #preview-scroll :is(figcaption,.tex-float-caption) {color:var(--instant-muted);font-size:.87em;line-height:1.44;text-align:start;margin-block:.42em;}
+  #workspace #preview-scroll .tex-table-scroll {overscroll-behavior-inline:contain;}
+  #workspace #preview-scroll #rendered > .render-block:has(> :is(h1,h2,h3)) +
+    .render-block > :is(.tex-table-scroll,.tex-table) {margin-block-start:.74em;}
+
+  #workspace #preview-scroll .tex-tabular {
+    margin:.4em auto .6em 0;inline-size:max-content;max-inline-size:100%;
+    font-size:.94em;line-height:1.36;font-variant-numeric:tabular-nums;
+  }
+  #workspace #preview-scroll .tex-tabular td {padding:.28em clamp(.36em,1.35cqi,.54em);vertical-align:baseline;}
+  #workspace #preview-scroll .tex-tabular td:first-child {padding-inline-start:0;}
+  #workspace #preview-scroll .tex-tabular td:last-child {padding-inline-end:0;}
+  /* No invented grid, stripe or header. When the author supplied a rule, give
+     its edge the local ink; retain its width, side and column alignment. */
+  #workspace #preview-scroll .tex-tabular td[style*="border-"] {border-color:var(--instant-rule)!important;}
+  #workspace #preview-scroll :is(.tex-url,.tex-reference:hover,.tex-reference:focus-visible) {color:var(--instant-accent);}
+  #workspace #preview-scroll :is(.tex-equation-number,.tex-item-label) {font-variant-numeric:tabular-nums;}
+  #workspace #preview-scroll .tex-item-label {background:var(--instant-paper);}
+  #workspace #preview-empty {color:var(--instant-muted);}
+  #workspace #preview-empty :is(.instant-empty-title,button) {color:var(--instant-ink);}
+  @container desk-preview (max-width:520px) {
+    /* Balance can split an authored compound merely to equalize lines, as
+       with “Ring- / down measurement.” Let compact titles prefer whole words. */
+    #workspace #preview-scroll #rendered > .render-block > h1 {text-wrap:wrap;text-wrap:pretty;}
+  }
+  @container desk-preview (max-width:350px) {
+    #workspace #preview-scroll #rendered h1 {font-size:1.32em;}
+    #workspace #preview-scroll #rendered > .render-block > :is(h2,h3) {text-wrap:wrap;text-wrap:pretty;}
+    #workspace #preview-scroll .tex-tabular td {padding-inline:.34em;}
+  }
+}
+@media (forced-colors:active) {
+  #workspace #preview-scroll {--instant-paper:Canvas!important;--instant-ink:CanvasText!important;--instant-muted:CanvasText!important;
+    --instant-warning:CanvasText!important;--instant-rule:CanvasText!important;--instant-accent:LinkText!important;}
+}
+
+/* Simulate a reading measure, not a paper frame or page boundary. */
+@media screen {
+  :root[data-instant-measure="print"] #workspace #preview-scroll :is(#rendered,#preview-empty){
+    max-inline-size:min(100%,var(--instant-print-width,160mm));
+  }
+  :root[data-instant-measure="print"] #workspace #rendered > .render-block[data-instant-break-after]::after {
+    content:'\\newpage in source';display:block;
+    margin-block:12px 0;padding-block-start:4px;
+    border-block-start:1px dotted var(--instant-rule,var(--border));
+    color:var(--instant-muted,var(--muted));font:500 10px/1.35 var(--ui-font);
+  }
+}

@@ -1,0 +1,52 @@
+/* One static pencil mark in the existing margin. It occupies no text space,
+   catches no pointer events, and has no animation in any motion setting. */
+@media screen {
+  #workspace #rendered > .render-block[data-source-cue] {position:relative;}
+  #workspace #rendered > .render-block[data-source-cue]::before {
+    content:'';position:absolute;inset-inline-start:-8px;inset-block-start:var(--source-cue-offset,4px);
+    inline-size:2px;block-size:14px;pointer-events:none;border-radius:1px;
+    background:color-mix(in srgb,var(--instant-accent,var(--accent)) 76%,var(--instant-paper,var(--page)));
+  }
+  #workspace #rendered > .render-block[data-source-cue-formula]::before {content:none;}
+  #workspace #rendered .katex[data-it-paired-formula] {
+    --it-pair-wash:color-mix(in srgb,var(--instant-accent,var(--accent)) 11%,transparent);
+    --it-pair-inline-shadow:0 -2px var(--it-pair-wash),0 2px var(--it-pair-wash);
+    --it-pair-display-shadow:0 0 0 4px var(--it-pair-wash);
+    border-radius:3px;background:var(--it-pair-wash);
+    /* Give inline ink room above and below, without tinting adjacent punctuation. */
+    box-shadow:var(--it-pair-inline-shadow);
+  }
+  #workspace #rendered .katex-display .katex[data-it-paired-formula] {
+    position:relative;isolation:isolate;background:none;box-shadow:none;
+  }
+  #workspace #rendered .katex-display .katex[data-it-paired-box]::before {
+    content:'';pointer-events:none;position:absolute;z-index:-1;
+    left:var(--it-pair-left);top:var(--it-pair-top);
+    width:var(--it-pair-width);height:var(--it-pair-height);
+    border-radius:3px;background:var(--it-pair-wash);
+    /* A paint-only halo hugs the measured bases. It doesn't grow scrollWidth
+       or intrude on the tag's layout, even in a horizontally scrolling display. */
+    box-shadow:var(--it-pair-display-shadow);
+  }
+  :root[data-appearance=custom] #workspace #rendered .katex[data-it-paired-formula] {
+    /* Custom ink was checked against the exact matte. Leave it unpainted,
+       and witness just the bottom edge of the same measured expression. */
+    --it-pair-underline:color-mix(in srgb,var(--instant-accent,var(--accent)) 72%,transparent);
+    --it-pair-wash:transparent;
+    --it-pair-inline-shadow:0 2px var(--it-pair-underline);
+    --it-pair-display-shadow:0 3px var(--it-pair-underline);
+  }
+  #workspace .cm-editor[data-source-cue-formula] .cm-lineNumbers .cm-activeLineGutter {
+    box-shadow:inset -2px 0 var(--instant-accent,var(--accent));
+  }
+  #workspace #rendered > .render-block[data-source-cue]:has(.instant-issue-control:not([hidden]))::before {
+    inset-inline-start:auto;inset-inline-end:-8px;
+  }
+}
+@media screen and (forced-colors:active) {
+  #workspace #rendered > .render-block[data-source-cue]::before {background:Highlight;forced-color-adjust:none;}
+  #workspace .cm-editor[data-source-cue-formula] .cm-lineNumbers .cm-activeLineGutter {color:Highlight;}
+  #workspace #rendered .katex[data-it-paired-formula] {outline:1px solid Highlight;outline-offset:2px;}
+  #workspace #rendered .katex-display .katex[data-it-paired-formula] {outline:none;}
+  #workspace #rendered .katex-display .katex[data-it-paired-box]::before {outline:1px solid Highlight;outline-offset:3px;}
+}

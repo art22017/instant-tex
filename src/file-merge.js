@@ -25,7 +25,18 @@ function readableConflicts(plan){
   const ranges=plan.conflicts.map(p=>({from:plan.base.lastIndexOf('\n',p.from-1)+1,to:(()=>{const n=plan.base.indexOf('\n',Math.max(p.from,p.to-1));return n<0?plan.base.length:n+1;})()}));
   for(const r of ranges){let again=true;while(again){again=false;for(const p of plan.parts)if(overlaps(r,p)&&(p.from<r.from||p.to>r.to)){r.from=Math.min(r.from,p.from);r.to=Math.max(r.to,p.to);again=true;}}}
   ranges.sort((a,b)=>a.from-b.from);const merged=[];for(const r of ranges){const last=merged.at(-1);if(last&&r.from<last.to)last.to=Math.max(last.to,r.to);else merged.push(r);}
-  const used=new Set(),parts=[];for(const r of merged){const inside=plan.parts.filter(p=>p.from>=r.from&&p.to<=r.to&&(p.from<r.to||r.from===r.to||r.to===plan.base.length));inside.forEach(p=>used.add(p));const base=plan.base.slice(r.from,r.to),variant=side=>apply(base,inside.map(p=>({...p,insert:p.insert??p[side]})),r.from);parts.push({...r,base,local:variant('local'),remote:variant('remote'),conflict:0});}parts.push(...plan.parts.filter(p=>!used.has(p)));return parts.sort((a,b)=>a.from-b.from||a.to-b.to);
+  const used=new Set(),parts=[];
+  for(const r of merged){
+    const inside=plan.parts.filter(p=>p.from>=r.from&&p.to<=r.to&&(p.from<r.to||r.from===r.to||r.to===plan.base.length));
+    inside.forEach(p=>used.add(p));
+    const base=plan.base.slice(r.from,r.to);
+    // Options are the original side for the whole reviewed range. A merged
+    // insert in this range can otherwise leak letters from the other side.
+    const variant=side=>apply(base,inside.map(p=>({...p,insert:p[side]})),r.from);
+    parts.push({...r,base,local:variant('local'),remote:variant('remote'),conflict:0});
+  }
+  parts.push(...plan.parts.filter(p=>!used.has(p)));
+  return parts.sort((a,b)=>a.from-b.from||a.to-b.to);
 }
 export function mergeText(base,local,remote,refine=true){
   if(local===base)return{parts:[],conflicts:[],text:remote};if(remote===base||remote===local)return{parts:[],conflicts:[],text:local};

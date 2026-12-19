@@ -1,0 +1,152 @@
+/* A real single-row title bar. Only the desktop host can exchange the system
+   frame for client controls; browsers never show ornamental window buttons. */
+.toolbar.it-shell {padding-inline:6px 4px;min-width:0;gap:3px;isolation:isolate;}
+.toolbar.it-shell > :is(#new,#save-as,#insert-resource,#example,#help,.tool-separator) {display:none;}
+.it-shell #document-tabs {margin-left:5px;min-width:0;}
+.it-shell.toolbar #tab-new {margin-right:0;}
+.it-shell.toolbar #tab-new svg {width:16px;height:16px;}
+:is(.it-shell .tab-close,#it-window-close,#appearance-close,#problems-close) > svg.lucide-close {
+  inline-size:14px;block-size:14px;stroke-width:2.2;
+}
+.it-drag-space {align-self:stretch;min-width:8px;flex:1 1 auto;}
+.it-compact-frame .it-drag-space {min-width:34px;user-select:none;touch-action:none;}
+.it-shell #it-window-actions {display:flex;flex-shrink:0;align-self:stretch;align-items:stretch;color:var(--it-chrome-ink,var(--ink));}
+#it-window-actions > button {width:40px;height:100%;border-radius:0;}
+#it-window-actions > button svg {width:15px;height:15px;}
+#it-window-actions > button:hover {background:var(--it-chrome-hover,var(--hover));}
+#it-window-actions > #it-window-close:hover {background:#b92738;color:#fff;}
+:is(#it-file-menu,#it-layout-choices,#export-options).it-shell-menu {position:fixed;inset:auto;z-index:75;max-width:calc(100vw - 12px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;padding:5px;border:1px solid var(--border);border-radius:6px;background:var(--surface,#f8faf7);color:var(--ink,#293b31);box-shadow:0 3px 11px rgb(0 0 0 / .15);font:13px/1.3 var(--ui-font,system-ui,sans-serif);}
+#it-file-menu {width:287px;}
+#it-layout-choices {width:209px;}
+#export-options.it-shell-menu {width:220px;}
+:is(#it-file-menu,#it-layout-choices,#export-options).it-shell-menu button {display:flex;width:100%;height:auto;min-height:31px;align-items:center;justify-content:start;gap:9px;padding:5px 10px;border-radius:4px;color:inherit;text-align:left;font:inherit;}
+:is(#it-file-menu,#it-layout-choices,#export-options).it-shell-menu .lucide {width:16px;height:16px;color:var(--muted);}
+#it-file-menu kbd {margin-inline-start:auto;padding:0;color:var(--muted);background:transparent;font:11px var(--ui-font,system-ui,sans-serif);}
+.it-shell-menu hr {height:1px;border:0;background:var(--border);margin:4px 7px;}
+:is(#it-file-menu,#it-layout-choices,#export-options).it-shell-menu button:focus {background:var(--hover);}
+.toolbar.it-shell button:focus-visible {outline:2px solid var(--accent,#487659);outline-offset:-2px;}
+:is(#it-file-menu,#it-layout-choices,#export-options).it-shell-menu button:focus-visible {outline:1px solid var(--utility-focus,var(--muted));outline-offset:-2px;}
+.it-menu-state {visibility:hidden;}
+:is(#it-file-menu,#it-layout-choices).it-shell-menu {
+  color:var(--panel-ink,var(--ink));border-color:var(--panel-border,var(--border));
+}
+:is(#it-file-menu,#it-layout-choices).it-shell-menu .it-menu-row {
+  display:grid;grid-template-columns:16px minmax(0,1fr) max-content 13px;
+  gap:8px;align-items:center;justify-content:initial;padding-inline:9px;
+}
+.it-menu-leading,.it-menu-state,.it-menu-meta {display:flex;align-items:center;flex:none;}
+.it-menu-meta {gap:6px;white-space:nowrap;}
+.it-menu-label {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.it-menu-row .it-menu-leading svg {color:var(--panel-muted,var(--muted));}
+.it-menu-row .it-menu-state svg {width:13px;height:13px;color:var(--panel-accent,var(--accent));}
+.it-menu-row[aria-checked=true] .it-menu-state {visibility:visible;}
+:is(#it-file-menu,#it-layout-choices).it-shell-menu .it-menu-row:is(:hover,:focus) {
+  background:var(--panel-hover,var(--hover));
+}
+#it-file-menu.it-shell-menu .it-menu-row {min-height:28px;padding-block:4px;}
+#it-file-menu .it-menu-heading {padding:4px 9px 1px;font:650 11px/1.2 var(--ui-font,system-ui,sans-serif);}
+#it-file-menu > :first-child .it-menu-heading {padding-block-start:2px;}
+#it-file-menu > hr {margin:2px 7px;background:color-mix(in srgb,var(--panel-ink,var(--ink)) 20%,var(--surface));}
+#it-file-menu #it-follow-editor .it-menu-leading {justify-content:center;}
+#it-file-menu #it-follow-editor .it-menu-state {
+  display:grid;place-items:center;inline-size:13px;block-size:13px;visibility:visible;
+  border:1px solid var(--panel-muted,var(--muted));border-radius:3px;
+}
+#it-file-menu #it-follow-editor .it-menu-state svg {inline-size:10px;block-size:10px;visibility:hidden;}
+#it-file-menu #it-follow-editor[aria-checked=true] .it-menu-state svg {visibility:visible;}
+/* Keep the established tool shortcuts in the guide and accessibility tree,
+   not as three inconsistent numeric tags next to similarly weighted tools. */
+#it-view-panel .it-menu-meta kbd {display:none;}
+.it-layout-menu-caption {display:flex;align-items:center;justify-content:space-between;}
+.it-layout-menu-hint {padding:6px 9px 3px;border-block-start:1px solid var(--panel-border,var(--border));margin-block-start:4px;
+  color:var(--panel-muted,var(--muted));font:11px/1.35 var(--ui-font,system-ui,sans-serif);}
+:is(#it-file-menu,#it-layout-choices) :is(kbd,.it-menu-heading) {color:var(--panel-muted,var(--muted));}
+#it-layout-choices kbd {background:transparent;padding:0;font:500 11px/1.3 var(--ui-font,system-ui,sans-serif);}
+#it-window-edges {position:fixed;inset:0;z-index:85;pointer-events:none;}
+#it-window-edges i {position:absolute;pointer-events:auto;touch-action:none;}
+#it-window-edges [data-resize=North],#it-window-edges [data-resize=South]{left:6px;right:6px;height:3px;cursor:ns-resize;}
+#it-window-edges [data-resize=North]{top:0;}#it-window-edges [data-resize=South]{bottom:0;}
+#it-window-edges [data-resize=East],#it-window-edges [data-resize=West]{top:6px;bottom:6px;width:3px;cursor:ew-resize;}
+#it-window-edges [data-resize=East]{right:0;}#it-window-edges [data-resize=West]{left:0;}
+#it-window-edges [data-resize=NorthWest],#it-window-edges [data-resize=NorthEast],#it-window-edges [data-resize=SouthWest],#it-window-edges [data-resize=SouthEast] {width:6px;height:6px;}
+#it-window-edges [data-resize=NorthWest] {top:0;left:0;cursor:nwse-resize;}
+#it-window-edges [data-resize=NorthEast] {top:0;right:0;cursor:nesw-resize;}
+#it-window-edges [data-resize=SouthWest] {bottom:0;left:0;cursor:nesw-resize;}
+#it-window-edges [data-resize=SouthEast] {bottom:0;right:0;cursor:nwse-resize;}
+@media(max-width:950px){.it-shell #it-window-actions>button{width:34px;}}
+@media(max-width:640px){.it-shell> #open,.it-shell> #save{display:none;}.it-shell #it-window-actions>button{width:29px;}.it-compact-frame .it-drag-space{min-width:18px;}}
+@media(forced-colors:active){.it-shell-menu{border:1px solid CanvasText;}.toolbar.it-shell button:focus-visible,:is(#it-file-menu,#it-layout-choices,#export-options).it-shell-menu button:focus-visible{outline:2px solid Highlight;}.it-shell-menu hr{border-top:1px solid CanvasText;}}
+
+/* Document names first. Both grids use the same tracks, so the close target
+   stays aligned while narrow windows preserve the useful filename ending. */
+#document-tab-list,#document-tab-actions {grid-template-columns:var(--file-tab-columns,none)}
+/* Let two tabs share the rail before introducing a scroll cut. A longer
+   strip scrolls at readable widths instead of shrinking every file.
+   The rail participates in flex sizing at the sum of its ideal columns; the
+   track then resizes independently inside it. The mirrored close layer gets
+   the identical minmax grid. More tabs still use the ordinary scrolling rail. */
+.toolbar #document-tabs[data-tab-density='few'] {
+  --file-tab-width:245px;
+  flex-basis:var(--file-tab-ideal-basis,auto);
+}
+#document-tabs[data-tab-density='few'] #document-tab-track {
+  inline-size:max(100%,var(--file-tab-min-basis,0px));
+  grid-template-columns:minmax(0,1fr);
+}
+#document-tabs[data-tab-density='few'] :is(#document-tab-list,#document-tab-actions) {
+  grid-template-columns:var(--file-tab-fit-columns,none);
+}
+.toolbar #document-tabs[data-tab-density='normal'] {--file-tab-width:clamp(140px,calc(21vw - 22px),223px)}
+/* Keep ordinary filenames readable in a crowded rail at laptop widths.
+   The rail and the fixed command hit targets stay the same size. */
+@media (min-width:800px) {
+  .toolbar #document-tabs[data-tab-density='many'] {--file-tab-width:clamp(142px,13.2vw,184px);}
+}
+
+/* The only document is sized by its actual shaped filename, not by the
+   multi-file density cap. Keep the shared close overlay in that same track.
+   Flex may still shrink a genuinely huge title to protect window commands
+   and the native drag lane; its filename then gets the ordinary middle cut. */
+.toolbar #document-tabs[data-tab-density='few']:has(.tab-label:only-child) {flex-basis:max-content;}
+#document-tabs[data-tab-density='few']:has(.tab-label:only-child) #document-tab-track {
+  inline-size:max-content;max-inline-size:100%;grid-template-columns:minmax(0,1fr);
+}
+#document-tabs[data-tab-density='few']:has(.tab-label:only-child) :is(#document-tab-list,#document-tab-actions) {
+  grid-template-columns:minmax(0,1fr);
+}
+
+/* Partially visible files cue more tabs without a permanent button or row.
+   Do not soften a keyboard focus ring or high-contrast system colors. */
+@media (forced-colors:none) {
+  #document-tabs:is([data-tab-overflow=start],[data-tab-overflow=both]) {--it-tab-fade-start:8px;}
+  #document-tabs:is([data-tab-overflow=end],[data-tab-overflow=both]) {--it-tab-fade-end:8px;}
+  #document-tabs[data-tab-overflow]:not(:has(button:focus-visible)) {
+    mask-image:linear-gradient(to right,transparent,#000 var(--it-tab-fade-start,0px),
+      #000 calc(100% - var(--it-tab-fade-end,0px)),transparent);
+  }
+}
+
+.toolbar .tab-file-name {display:flex;align-items:baseline;min-width:0;white-space:nowrap}
+/* Unsaved belongs to the filename, not to the Close command: keep a
+   small leading status slot. The separate × remains visible, reachable and
+   the same 24px hit before/after editing, including on pointerless devices. */
+.tab-label[data-unsaved] .tab-file-name::before {
+  content:"";position:absolute;inset-block-start:50%;inset-inline-start:4px;translate:0 -50%;
+  inline-size:4px;block-size:4px;border-radius:50%;background:var(--it-chrome-muted,var(--muted));pointer-events:none;
+}
+.tab-stem {min-width:0;overflow:hidden;white-space:pre;text-overflow:ellipsis}
+.tab-tail {display:flex;justify-content:flex-end;flex:0 0 auto;max-inline-size:66%;overflow:hidden}
+.tab-tail>bdi {flex:0 0 auto;white-space:pre}
+.toolbar.it-shell #export-toggle {width:auto;flex:0 0 auto;gap:4px;padding-inline:7px;font:650 12px/1 var(--ui-font,system-ui,sans-serif);}
+#export-toggle [data-icon] {display:inline-flex;align-items:center}
+#export-toggle svg {width:13px;height:13px}
+.autocomplete-symbol {display:none}
+@media(max-width:1050px){
+ .toolbar.it-shell #autocomplete-toggle {width:28px;flex:0 0 auto;margin-left:0;padding-inline:0;position:relative;}
+ #autocomplete-toggle .autocomplete-label {display:none}
+ #autocomplete-toggle .autocomplete-symbol {display:inline-flex}
+ #autocomplete-toggle .autocomplete-symbol svg {width:16px;height:16px}
+ #autocomplete-toggle:not(.active)::before{display:none}
+ #autocomplete-toggle.active::before{position:absolute;right:3px;top:3px;}
+}
+@media(forced-colors:active){.tab-label[data-unsaved] .tab-file-name::before{background:ButtonText;forced-color-adjust:none;}}

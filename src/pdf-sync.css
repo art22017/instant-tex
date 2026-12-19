@@ -1,0 +1,16 @@
+.pdf-sheet{position:relative}
+.pdf-sync-mark{pointer-events:none;position:absolute;box-sizing:border-box;min-height:2px;background:#1f9f772a;border:0;border-block-end:2px solid #087c56}
+.pdf-pages .pdf-locate{margin-inline-start:.5rem;border-color:transparent;background:transparent;color:var(--ink);font-weight:500}
+.pdf-locate:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pdf-sync-links button:focus-visible{outline:1px solid var(--utility-focus,var(--ink));outline-offset:1px}
+.pdf-pages .pdf-sync-note{min-width:0;flex:0 1 auto;color:var(--muted);font:500 11px/1.35 var(--ui-font,system-ui,sans-serif);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pdf-pages .pdf-sync-note:empty{display:none;}
+.pdf-pages .pdf-sync-note:not(:empty){padding-inline-start:6px;}
+#workspace-pdf-reader .pdf-pages {flex-wrap:nowrap;}
+@media (forced-colors:active){.pdf-sync-mark{background:transparent;border-color:Highlight;}.pdf-sync-links button:focus-visible{outline:2px solid Highlight}}
+.pdf-sync-links{margin-block:4px 8px}
+.pdf-sync-links ul{list-style:none;padding-inline-start:8px}
+.pdf-sync-links button{width:auto;height:auto;white-space:normal;text-align:start;padding:3px 4px;color:var(--ink);font:inherit;text-decoration:underline;text-underline-offset:2px;background:transparent;border:0}
+.pdf-sync-links button:hover{background:var(--hover)}
+
+.pdf-sync-live {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}

@@ -1,0 +1,64 @@
+/* Pane-local dock: the other pane keeps its full scrollport. */
+#problems-panel {flex:0 0 auto;min-inline-size:0;max-block-size:clamp(100px,28dvh,244px);
+  display:flex;flex-direction:column;background:var(--surface,#f6f7f5);color:var(--ink,#26372f);
+  border-block-start:1px solid var(--border,#b6c1bc);font:13px/1.45 var(--ui-font,system-ui,sans-serif)}
+.problem-head {flex-shrink:0;display:flex;align-items:center;gap:6px;min-height:31px;
+  padding-inline:8px 4px;border-bottom:1px solid var(--border,#b6c1bc)}
+.problem-tabs {display:flex;flex:1;align-self:stretch;gap:6px;min-inline-size:0}
+#problems-panel button {font:inherit;color:inherit}
+#problems-panel .problem-tabs button {position:relative;display:inline-flex;align-items:center;gap:5px;
+  width:auto;min-inline-size:0;height:auto;padding:0 5px;border-radius:3px;font-size:12px;color:var(--muted,#45544d)}
+.problem-tab-label {min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#problems-panel .problem-tabs button[aria-selected="true"] {color:var(--ink,#26372f);font-weight:650}
+#problems-panel .problem-tabs button[aria-selected="true"]::after {
+  content:"";position:absolute;inset:auto 5px 0;border-block-end:2px solid var(--accent,currentColor);pointer-events:none
+}
+#problems-panel .problem-tabs button:hover,#problems-close:hover {background:var(--hover,#e1e4e0)}
+#problems-panel .problem-tabs button:focus-visible {outline-style:dashed;outline-offset:-3px}
+.problem-tab-count {flex:none;color:var(--muted,#45544d);font:500 11px/1 var(--ui-font,system-ui,sans-serif);font-variant-numeric:tabular-nums}
+.problem-command {padding:0 1px;border-radius:2px;background:var(--hover,transparent);color:inherit;
+  font:500 .94em/1.35 var(--editor-font,'JetBrains Mono Variable',monospace)}
+#problems-close {flex:none;width:24px;height:24px}
+#problems-close svg {width:15px;height:15px}
+.problem-scroll {min-height:0;flex:1;overflow:auto;overscroll-behavior:contain}
+.problem-group {font:600 11px/1.5 var(--ui-font,system-ui,sans-serif);color:var(--muted,#45544d);margin:7px 14px 0}
+#problems-panel .problem-item {display:grid;grid-template-columns:14px minmax(0,1fr);gap:6px;justify-content:initial;
+  width:100%;height:auto;min-height:29px;align-items:start;padding:5px 10px;border:0;border-radius:0;text-align:left;background:transparent;
+  font:12px/1.4 var(--ui-font,system-ui,sans-serif)}
+#problems-panel button.problem-item:is(:hover,[data-pdf-error-line]:focus) {background:var(--hover,#e1e4e0)}
+/* One navigable row. Its location is metadata, not a second blue link.
+   A single, high-contrast keyboard bar marks the full target. */
+#problems-panel button.problem-item:focus-visible {
+  outline:0;box-shadow:inset 3px 0 var(--ink);
+  background:var(--hover,#e1e4e0);
+}
+.problem-glyph {align-self:start;margin-top:1px;width:14px;height:14px;stroke:currentColor}
+.problem-glyph.error,#problems-toggle[data-severity="error"] .problem-severity svg,
+header.it-shell #it-primary-tools[data-build-error] #it-typeset svg.lucide-error {color:var(--problem-error,#b23e3e)}
+.problem-glyph.warning,#problems-toggle[data-severity="warning"] .problem-severity svg {color:var(--problem-warn,#945708)}
+[data-theme="dark"] {--problem-error:#f08d87;--problem-warn:#e7b66b}
+:where(#problems-panel,#it-file-menu) {
+  --problem-error:var(--panel-problem-error,var(--panel-ink,#b23e3e));
+  --problem-warn:var(--panel-problem-warning,var(--panel-muted,#945708));
+}
+.problem-message {overflow-wrap:anywhere;white-space:pre-wrap}
+.problem-file {display:inline-block;vertical-align:bottom;max-inline-size:min(18rem,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font:11px/1.45 var(--editor-font,'JetBrains Mono Variable',monospace);color:var(--muted,#45544d)}
+.problem-file {margin-inline-start:.35em;font-variant-numeric:tabular-nums}
+.problem-empty {margin:0;padding:6px 14px;color:var(--muted,#45544d);font:12px/1.45 var(--ui-font,system-ui,sans-serif)}
+.problem-empty p{margin:0;display:inline}
+.problem-empty small{font-size:inherit;margin-inline-start:.5em}
+.problem-output-log {margin:0;padding:9px 14px;white-space:pre-wrap;overflow-wrap:anywhere;
+  font:12px/1.5 var(--editor-font,'JetBrains Mono Variable',monospace);user-select:text}
+#build-tools-slot {display:flex;align-items:stretch}
+#problems-toggle {display:inline-flex;gap:7px;width:auto;min-height:26px;padding:3px 7px;border:0;border-radius:4px;
+  font:12px/1.2 var(--ui-font,system-ui,sans-serif);color:inherit;background:transparent}
+#problems-toggle .problem-severity {display:inline-flex;align-items:center}
+#problems-toggle .problem-severity svg {width:15px;height:15px}
+#problems-toggle:is(:hover,[aria-expanded="true"],[aria-checked="true"]) {background:var(--hover,#dce8df)}
+.problem-count {font-variant-numeric:tabular-nums;font-weight:650}
+.problem-visually-hidden {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(forced-colors:active){
+  #problems-panel .problem-tabs button[aria-selected="true"]::after {border-block-end-color:Highlight}
+  #problems-panel button.problem-item:focus-visible {outline:2px solid Highlight;outline-offset:-2px;box-shadow:none}
+}

@@ -1,3 +1,5 @@
+#[path = "atomic_file.rs"]
+mod atomic_file;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 use std::{fs, path::Path};
@@ -22,7 +24,7 @@ pub fn resource(p: &Path) -> Result<Value, String> {
     if b.len() > 16 * 1024 * 1024 {
         return Err("Attachment exceeds 16 MB".into());
     }
-    let mime = if p.extension().is_some_and(|e| e == "bib") {
+    let mime = if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("bib")) {
         "application/x-bibtex"
     } else if b.starts_with(b"\x89PNG\r\n\x1a\n") {
         "image/png"
@@ -50,7 +52,7 @@ pub fn open(p: &Path) -> Result<Value, String> {
         .map_err(err)?
         .trim_start_matches('\u{feff}')
         .to_owned();
-    if p.extension().is_some_and(|e| e == "itex") {
+    if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("itex")) {
         let v: Value = serde_json::from_str(&text).map_err(err)?;
         if v["format"] != "instant-tex" || v["version"] != 1 {
             return Err("Unknown document format".into());
@@ -133,18 +135,22 @@ pub fn validate(v: Value) -> Result<Value, String> {
     }
     Ok(v)
 }
-pub fn save(p: &Path, v: Value, before_write: impl Fn() -> Result<(),String>) -> Result<(), String> {
+pub fn save(
+    p: &Path,
+    v: Value,
+    before_write: impl Fn() -> Result<(), String>,
+) -> Result<(), String> {
     let v = validate(v)?;
-    if p.extension().is_some_and(|e| e == "itex") {
+    if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("itex")) {
         before_write()?;
-        return fs::write(
-            p,
+        let bytes =
             json!({"format":"instant-tex","version":1,"text":v["text"],"assets":v["assets"]})
-                .to_string(),
-        )
-        .map_err(err);
+                .to_string();
+        return atomic_file::replace(p, bytes.as_bytes(), before_write);
     }
     let root = p.parent().unwrap().canonicalize().map_err(err)?;
+    before_write()?;
+    let mut missing = Vec::new();
     for (n, a) in v["assets"].as_object().unwrap() {
         let target = root.join(n);
         fs::create_dir_all(target.parent().unwrap()).map_err(err)?;
@@ -164,6 +170,21 @@ pub fn save(p: &Path, v: Value, before_write: impl Fn() -> Result<(),String>) ->
         } else {
             STANDARD.decode(s).map_err(err)?
         };
+        // A new attachment must never consume the document's own file name.
+        if target
+            .parent()
+            .and_then(|x| x.canonicalize().ok())
+            .as_deref()
+            == Some(root.as_path())
+            && target.file_name().zip(p.file_name()).is_some_and(|(a, b)| {
+                a == b
+                    || (cfg!(windows)
+                        && a.to_string_lossy()
+                            .eq_ignore_ascii_case(&b.to_string_lossy()))
+            })
+        {
+            return Err("An attachment has the same name as the document".into());
+        }
         if target.exists() {
             if fs::read(&target).map_err(err)? != bytes {
                 return Err(format!(
@@ -171,16 +192,79 @@ pub fn save(p: &Path, v: Value, before_write: impl Fn() -> Result<(),String>) ->
                 ));
             }
         } else {
-            use std::io::Write;
-            fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&target)
-                .map_err(err)?
-                .write_all(&bytes)
-                .map_err(err)?;
+            missing.push((target, bytes));
         }
     }
-    before_write()?;
-    fs::write(p, v["text"].as_str().unwrap()).map_err(err)
+    atomic_file::replace(p, v["text"].as_str().unwrap().as_bytes(), || {
+        before_write()?;
+        // Existing resources are never overwritten. Main document goes last;
+        // a later failure can leave a complete orphan sidecar, not a truncated one.
+        for (path, bytes) in &missing {
+            atomic_file::create_only(path, bytes).map_err(err)?;
+        }
+        before_write()
+    })
+}
+
+#[cfg(test)]
+mod save_tests {
+    use super::*;
+    struct Area(std::path::PathBuf);
+    impl Area {
+        fn new() -> Self {
+            let p = std::env::temp_dir().join(format!("instant-doc-test-{}", uuid::Uuid::new_v4()));
+            fs::create_dir(&p).unwrap();
+            Self(p)
+        }
+    }
+    impl Drop for Area {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    fn bib(v: &str) -> Value {
+        json!({"mime":"application/x-bibtex","data":v})
+    }
+    #[test]
+    fn actual_tex_and_itex_roundtrip_with_bibliography() {
+        let d = Area::new();
+        for ext in ["tex", "itex"] {
+            let p = d.0.join(format!("synthetic.{ext}"));
+            let doc = json!({"text":"\\bibliography{synthetic}","assets":{"synthetic.bib":bib("@book{a,title={Test}}")}});
+            save(&p, doc.clone(), || Ok(())).unwrap();
+            assert_eq!(open(&p).unwrap(), doc);
+        }
+    }
+    #[test]
+    fn differing_existing_asset_fails_before_creating_any_new_sidecar() {
+        let d = Area::new();
+        let p = d.0.join("synthetic.tex");
+        fs::write(&p, b"previous").unwrap();
+        fs::write(d.0.join("z.bib"), b"other version").unwrap();
+        let v = json!({"text":"new","assets":{"a.bib":bib("new one"),"z.bib":bib("different")}});
+        assert!(save(&p, v, || Ok(())).is_err());
+        assert_eq!(fs::read(&p).unwrap(), b"previous");
+        assert!(!d.0.join("a.bib").exists());
+        assert_eq!(fs::read(d.0.join("z.bib")).unwrap(), b"other version");
+    }
+    #[test]
+    fn document_and_attachment_must_not_share_a_name() {
+        let d = Area::new();
+        let p = d.0.join("fixture.tex");
+        let v = json!({"text":"new doc","assets":{"fixture.tex":bib("bib data")}});
+        assert!(save(&p, v, || Ok(())).is_err());
+        assert!(!p.exists());
+    }
+    #[test]
+    fn abort_before_publication_leaves_previous_document() {
+        let d = Area::new();
+        for ext in ["itex", "tex"] {
+            let p = d.0.join(format!("previous.{ext}"));
+            fs::write(&p, b"old").unwrap();
+            let doc = json!({"text":"new","assets":{"a.bib":bib("new sidecar")}});
+            assert!(save(&p, doc, || Err("cancelled".into())).is_err());
+            assert_eq!(fs::read(&p).unwrap(), b"old");
+            assert!(!d.0.join("a.bib").exists());
+        }
+    }
 }

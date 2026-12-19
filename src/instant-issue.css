@@ -1,0 +1,92 @@
+/* One editorial query in the existing left margin. It doesn't become a new
+   paragraph, consume document width, or shift the reading anchor when shown. */
+#workspace #rendered .render-block {position:relative}
+#workspace #rendered .render-block.stale {border:0;padding:0}
+#workspace #rendered .instant-issue-control {
+  --issue-ink:var(--instant-warning,var(--problem-warn,#945708));
+  zoom:calc(1 / var(--instant-zoom,1));
+  position:absolute;inset-block-start:.22em;inset-inline-start:calc(-1 * min(23px,var(--desk-edge,23px)));
+  inline-size:min(20px,var(--desk-edge,20px));block-size:23px;padding:0;border:0;border-radius:2px;
+  color:var(--issue-ink);background:none;box-shadow:none;
+  font:650 13px/1 var(--ui-font,system-ui,sans-serif);
+}
+#workspace #rendered .instant-issue-control > svg {inline-size:13px;block-size:13px}
+#workspace #rendered .instant-issue-control[data-severity='error'] {--issue-ink:var(--instant-error,var(--problem-error,#b23e3e))}
+#workspace #rendered .instant-issue-control:is(:hover,:focus-visible) {background:color-mix(in srgb,var(--issue-ink) 10%,transparent)}
+#workspace #rendered .instant-issue-control:focus-visible {outline:1px solid var(--issue-ink);outline-offset:-1px}
+#workspace #rendered .instant-issue-control > .instant-issue-tip {
+  display:none;position:absolute;inset-block-start:100%;inset-inline-start:5px;z-index:5;
+  inline-size:232px;max-inline-size:calc(100cqi - 38px);
+  padding:7px 8px;border:1px solid var(--border);border-radius:5px;
+  background:var(--instant-paper,var(--page));color:var(--instant-ink,var(--ink));
+  box-shadow:0 2px 6px var(--screen-shadow,#0002);
+  font:500 11px/1.4 var(--ui-font,system-ui,sans-serif);text-align:start;overflow-wrap:anywhere;
+}
+#workspace #rendered .instant-issue-control:not([data-tip-dismissed]):is(:hover,:focus-visible,[data-tip-pointer]) > .instant-issue-tip {
+  display:flex;flex-wrap:wrap;gap:3px 8px;align-items:baseline;
+}
+/* Six-pixel hover bridge and a tail aligned to the actual inline fragment,
+   not to the margin button that owns the action and focus. */
+#workspace #rendered .instant-issue-tip::before {
+  content:'';position:absolute;inset-inline-start:var(--tip-tail,12px);inset-block-end:-4px;
+  inline-size:7px;block-size:7px;transform:translateX(-50%) rotate(45deg);
+  background:inherit;border:solid var(--issue-ink);border-width:0 1px 1px 0;pointer-events:none;
+}
+#workspace #rendered .instant-issue-tip[data-point-up]::before {inset-block:-4px auto;border-width:1px 0 0 1px}
+#workspace #rendered .instant-issue-tip::after {
+  content:'';position:absolute;inset-inline:0;inset-block-start:100%;block-size:7px;
+}
+#workspace #rendered .instant-issue-tip[data-point-up]::after {inset-block:auto 100%}
+#workspace #rendered .instant-issue-reason {
+  display:flex;align-items:baseline;gap:5px;inline-size:100%;font-weight:650;color:var(--issue-ink);
+}
+#workspace #rendered .instant-issue-reason::before {
+  content:'';flex:none;inline-size:5px;block-size:5px;border-radius:50%;background:currentColor;
+}
+#workspace #rendered .instant-issue-command {
+  min-inline-size:0;padding:0;background:transparent;color:inherit;
+  font:500 11px/1.4 var(--editor-font,monospace);
+}
+#workspace #rendered .instant-issue-retained {inline-size:100%;color:var(--instant-muted,var(--muted))}
+#workspace #rendered .instant-issue-jump {
+  display:inline-flex;align-items:center;gap:2px;color:var(--instant-accent,var(--accent));font-weight:620;
+  text-decoration:underline;text-underline-offset:2px;
+}
+#workspace #rendered .instant-issue-jump svg {inline-size:9px;block-size:9px;transform:rotate(-90deg)}
+#workspace #rendered [data-inline-issue] {
+  --fragment-ink:var(--instant-warning,var(--problem-warn,#945708));
+  text-decoration:underline dotted var(--fragment-ink) 1px;text-underline-offset:.18em;cursor:pointer;
+}
+#workspace #rendered [data-inline-issue='error'] {--fragment-ink:var(--instant-error,var(--problem-error,#b23e3e))}
+/* When the native compiler identifies this precise word, it is the one
+   local action: no second icon floating above it in the document margin. */
+#workspace #rendered [data-inline-issue]:has(> .instant-issue-control[data-in-text]) {
+  text-decoration:none;background:none;
+}
+#workspace #rendered .instant-issue-control[data-in-text] {
+  position:relative;display:inline-block;inset:auto;vertical-align:baseline;
+  inline-size:auto;max-inline-size:100%;block-size:auto;zoom:1;
+  padding:0 .2em;border-radius:.16em;
+  font:500 .84em/1.26 var(--editor-font,monospace);
+  white-space:normal;overflow-wrap:anywhere;cursor:pointer;
+  background:color-mix(in srgb,var(--issue-ink) 8%,transparent);
+  text-decoration:underline dotted var(--issue-ink) 1px;text-underline-offset:.19em;
+}
+#workspace #rendered .instant-issue-control[data-in-text] > svg {display:none}
+#workspace #rendered .instant-issue-control[data-in-text]:is(:hover,:focus-visible) {
+  background:color-mix(in srgb,var(--issue-ink) 12%,transparent);
+}
+#workspace #rendered .instant-issue-control[data-in-text]:focus-visible {outline-offset:1px}
+#workspace #rendered .instant-issue-control[data-in-text] > .instant-issue-tip {
+  text-align:start;white-space:normal;text-decoration:none;zoom:calc(1 / var(--instant-zoom,1));
+}
+:root[data-appearance=custom] #workspace #rendered .instant-issue-control[data-in-text] {background:transparent}
+
+#workspace #rendered [data-inline-issue]:hover {background:color-mix(in srgb,var(--fragment-ink) 10%,transparent)}
+
+@media (forced-colors:active) {
+  #workspace #rendered .instant-issue-control {--issue-ink:LinkText}
+  #workspace #rendered [data-inline-issue] {--fragment-ink:LinkText}
+  #workspace #rendered .instant-issue-control > .instant-issue-tip {color:CanvasText;background:Canvas;border-color:CanvasText}
+  #workspace #rendered .instant-issue-jump {color:LinkText}
+}

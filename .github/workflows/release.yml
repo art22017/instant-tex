@@ -19,9 +19,11 @@ jobs:
           - os: windows-2025
             bundle: nsis
             asset: windows-x64
+            tool_os: windows
           - os: ubuntu-24.04
             bundle: deb
             asset: linux-amd64
+            tool_os: linux
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -53,6 +55,7 @@ jobs:
         shell: bash
         run: |
           curl --fail --location --retry 3 'https://storage.googleapis.com/shaderc/artifacts/prod/graphics_shader_compiler/shaderc/linux/continuous_clang_release/517/20260306-140205/install.tgz' -o "$RUNNER_TEMP/shaderc.tgz"
+          echo "66d77245fd5b139b23c79ccdea44bce4ff9bb6fc310e5d4aaed85a4aecf7a166  $RUNNER_TEMP/shaderc.tgz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/shaderc"
           tar xzf "$RUNNER_TEMP/shaderc.tgz" -C "$RUNNER_TEMP/shaderc"
           dirname "$(find "$RUNNER_TEMP/shaderc" -name glslc -type f | head -1)" >> "$GITHUB_PATH"
@@ -63,10 +66,29 @@ jobs:
         run: |
           node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package.json")); const t=JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json")); if(process.env.GITHUB_REF_NAME!==`v${p.version}` || p.version!==t.version) process.exit(1);'
       - run: npm ci
+      - name: Test frontend behavior
+        shell: bash
+        run: node --test tests/*.test.mjs tests/*.test.js
+      - name: Verify and stage optional local engines
+        run: python scripts/packaging/prepare-sidecars.py --platform ${{ matrix.tool_os }}
       - name: Build Rust application and installer
-        run: npm run tauri -- build --ci --bundles ${{ matrix.bundle }}
+        run: npm run tauri -- build --ci --bundles ${{ matrix.bundle }} --config src-tauri/bundle-${{ matrix.tool_os }}.json
         env:
           CARGO_BUILD_JOBS: 3
+          INSTANT_TEX_BUILD_REV: ${{ github.sha }}
+      - name: Verify in-place upgrade of the main Windows app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $previous = Join-Path $env:RUNNER_TEMP 'instant-tex-1.0.1-setup.exe'
+          Invoke-WebRequest 'https://github.com/art22017/instant-tex/releases/download/v1.0.1/Instant.TeX.Tauri_1.0.1_x64-setup.exe' -OutFile $previous
+          if ((Get-FileHash $previous -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'e9e5842172a17e9bfbdbd3fd8d5bb53aea56bec460dc8b888b34d950816555c5') { throw 'Previous installer checksum mismatch' }
+          $bins = @(Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe)
+          if ($bins.Count -ne 1) { throw 'Expected exactly one production Windows installer' }
+          ./scripts/packaging/smoke-windows.ps1 -Installer $bins[0].FullName -PreviousInstaller $previous -ExpectedRevision $env:GITHUB_SHA
+      - name: Verify packaged Linux binaries without accounts
+        if: runner.os == 'Linux'
+        run: bash scripts/packaging/smoke-linux.sh src-tauri/target/release/bundle/deb/*.deb
       - uses: actions/upload-artifact@v4
         with:
           name: instant-tex-${{ matrix.asset }}
@@ -76,28 +98,69 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   publish:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: build
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate release intent and immutable commit
+        id: release
+        env:
+          BEFORE: ${{ github.event.before }}
+        shell: bash
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          test "$tag" = "v$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            # A normal push runs CI but cannot publish. Changing this one file
+            # is the maintainer's explicit intent to release the named version.
+            git cat-file -e "$BEFORE^{commit}"
+            if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- .github/release-version; then exit 0; fi
+            test "$(cat .github/release-version)" = "$tag"
+          else
+            test "$GITHUB_REF_NAME" = "$tag"
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
+        if: steps.release.outputs.tag != ''
         with:
           pattern: instant-tex-*
           path: release-assets
           merge-multiple: true
-      - name: Publish release with both installers
+      - name: Publish versioned release, never replace published binaries
+        if: steps.release.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
         shell: bash
         run: |
-          mapfile -d '' assets < <(find release-assets -type f \( -name '*-setup.exe' -o -name '*.deb' \) -print0)
+          cd release-assets
+          mapfile -d '' assets < <(find . -type f \( -name '*-setup.exe' -o -name '*.deb' \) -print0)
           test "${#assets[@]}" -eq 2
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
-            gh release edit "$GITHUB_REF_NAME" --draft=false
+          sha256sum "${assets[@]}" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          cd ..
+          if git rev-parse --verify "refs/tags/$TAG^{commit}" >/dev/null 2>&1; then
+            test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
+            preexisting=(--verify-tag)
           else
-            gh release create "$GITHUB_REF_NAME" "${assets[@]}" --verify-tag --title "Instant TeX $GITHUB_REF_NAME" --notes-file .github/RELEASE-NOTES.md
+            git fetch --tags
+            if git rev-parse --verify "refs/tags/$TAG^{commit}" >/dev/null 2>&1; then
+              test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
+              preexisting=(--verify-tag)
+            else
+              preexisting=(--target "$GITHUB_SHA")
+            fi
           fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Version already released; files were not replaced."
+            exit 0
+          fi
+          publish_files=()
+          for asset in "${assets[@]}"; do publish_files+=("release-assets/${asset#./}"); done
+          gh release create "$TAG" "${preexisting[@]}" --title "Instant TeX $TAG" --notes-file .github/RELEASE-NOTES.md "${publish_files[@]}" release-assets/SHA256SUMS.txt

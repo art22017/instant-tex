@@ -1,0 +1,49 @@
+/* A compact native CodeMirror list, not a second toolbar. Only the commands
+   use the editor face; descriptions and glyph previews read like app UI. */
+#editor .cm-tooltip-autocomplete {
+  inline-size:min(340px,calc(100vw - 20px));
+  min-inline-size:0;
+  max-inline-size:calc(100vw - 20px);
+}
+#editor .cm-tooltip-autocomplete > ul {
+  max-height:min(238px,42vh)!important;
+  padding:4px;
+  overflow-x:hidden;
+}
+#editor .cm-tooltip-autocomplete ul li[role=option] {
+  display:grid;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) 22px;
+  column-gap:9px;
+  align-items:center;
+  min-block-size:25px;
+  border-radius:4px;
+  padding:4px 7px!important;
+  box-sizing:border-box;
+}
+#editor .cm-tooltip-autocomplete :is(.cm-completionLabel,.cm-completionDetail) {
+  min-inline-size:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#editor .cm-tooltip-autocomplete .cm-completionDetail {
+  grid-column:2;
+  margin:0;
+  font:500 11px/1.35 system-ui,sans-serif;
+  color:var(--muted)!important;
+}
+#editor .cm-tooltip-autocomplete .it-completion-glyph {
+  grid-column:3;
+  color:var(--ink);
+  text-align:center;
+  font:500 17px/1 'Cambria Math','CMU Serif',system-ui,serif;
+}
+#editor .cm-tooltip-autocomplete .cm-completionSection {
+  font:600 10px/1.3 system-ui,sans-serif!important;
+  padding:3px 7px 5px!important;
+}
+@media (forced-colors:none) {
+  #editor .cm-tooltip-autocomplete ul li[aria-selected=true] {
+    background:color-mix(in srgb,var(--ink) 11%,var(--surface))!important;
+  }
+}

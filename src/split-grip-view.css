@@ -1,0 +1,38 @@
+/* The seam is continuous. A tactile row of three dots reads as a handle,
+   not a caret or a piece of a nearby moving scrollbar. The divider still
+   owns the complete 9 px hit lane, and its paint cannot receive input. */
+#workspace #divider {
+  --it-split-seam:color-mix(in srgb,var(--ink) 20%,var(--code));
+  --it-split-grip:color-mix(in srgb,var(--ink) 64%,var(--code));
+  --it-split-fill:var(--code);
+  position:relative;flex:0 0 9px;inline-size:9px;background:transparent;
+}
+#workspace #divider:is(:hover,:focus-visible,[data-resizing]) {
+  --it-split-seam:color-mix(in srgb,var(--ink) 40%,var(--code));
+  --it-split-grip:var(--ink);
+  --it-split-fill:color-mix(in srgb,var(--ink) 10%,var(--code));
+}
+#workspace #divider[data-resizing] {
+  --it-split-fill:color-mix(in srgb,var(--ink) 21%,var(--code));
+}
+#workspace #divider::before,#workspace #divider::after {
+  content:"";position:absolute;pointer-events:none;
+}
+#workspace #divider::before {
+  inset-block:0;inset-inline-start:4px;inline-size:1px;background:var(--it-split-seam);
+}
+#workspace #divider::after {
+  inset-inline:1px;inset-block-start:50%;transform:translateY(-50%);block-size:21px;border-radius:4px;
+  background:radial-gradient(circle at 50% 5.5px,var(--it-split-grip) 1px,transparent 1.65px),
+    radial-gradient(circle at 50% 10.5px,var(--it-split-grip) 1px,transparent 1.65px),
+    radial-gradient(circle at 50% 15.5px,var(--it-split-grip) 1px,transparent 1.65px),var(--it-split-fill);
+}
+#workspace #divider:focus-visible {outline:none;}
+#workspace #divider:focus-visible::after {outline:1px solid var(--utility-focus,var(--ink));outline-offset:1px;}
+@media (forced-colors:active) {
+  #workspace #divider {--it-split-seam:GrayText;--it-split-grip:CanvasText;--it-split-fill:Canvas;}
+  #workspace #divider:is(:hover,:focus-visible,[data-resizing]) {--it-split-seam:CanvasText;--it-split-grip:Highlight;--it-split-fill:Canvas;}
+  #workspace #divider[data-resizing] {--it-split-grip:HighlightText;--it-split-fill:Highlight;}
+  #workspace #divider::before,#workspace #divider::after {forced-color-adjust:none;}
+  #workspace #divider:focus-visible::after {outline:2px solid Highlight;}
+}

@@ -1,0 +1,32 @@
+#ai-panel.with-codex{height:min(530px,72vh);min-height:min(335px,calc(100vh - 78px))}
+#ai-panel.with-codex.selection-chat:not(.has-turns){height:min(380px,calc(100vh - 78px))}
+/* Sign-in and model choice are not an empty chat. Keep the document visible;
+   existing transcripts retain their normal view. */
+#ai-panel.with-codex.connection-only:not(.has-turns){
+  width:360px;bottom:18px;height:auto;min-height:0;max-height:calc(100dvh - 62px);
+  border-radius:11px;box-shadow:0 6px 26px var(--screen-shadow,#0002);
+}
+#ai-panel.connection-only .ai-heading{padding-inline:13px 6px}
+#ai-panel.connection-only #ai-history-toggle{margin-inline-start:auto}
+#ai-panel.connection-only .codex-settings{
+  flex:0 1 auto;min-height:0;overflow:auto;gap:8px;margin:0;padding:12px 14px 14px;border:0;border-radius:0;
+}
+#ai-panel.connection-only .codex-status-row{flex-direction:column;align-items:flex-start;gap:7px}
+#ai-panel.connection-only .codex-settings[data-phase=ready] .codex-status-row{flex-direction:row;align-items:center}
+#ai-panel.connection-only .codex-controls:not(:has(button:not([hidden]))){display:none}
+#ai-panel.connection-only .codex-controls [data-codex="login"]{background:var(--selected)}
+#ai-panel.connection-only .codex-controls [data-codex="login"]:hover{background:var(--hover)}
+#ai-panel.connection-only #ai-history{flex:0 1 auto;max-height:min(230px,36dvh);border-top:1px solid var(--chat-border)}
+.codex-models .utility-choice{max-inline-size:min(70%,245px)}
+.codex-settings{display:grid;gap:5px;padding:6px 9px;margin:0 6px 4px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:8px;font-size:.78rem;line-height:1.35}
+.codex-settings[hidden],.codex-settings [hidden]{display:none!important}
+#ai-panel.with-codex #ai-form .ai-composer #ai-question{padding-bottom:10px}
+.codex-settings p{margin:0}
+.codex-status-row{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+.codex-device,.codex-controls,.codex-models{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px}
+.codex-device small{overflow-wrap:anywhere}
+.codex-device input{width:11ch;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;padding:3px 4px;font-family:monospace;text-align:center}
+.codex-settings button{display:inline-flex;width:auto;height:auto;min-height:28px;align-items:center;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:6px;padding:4px 7px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.codex-settings button:is(:disabled,[aria-disabled="true"]){opacity:.65;cursor:default}
+.codex-note{opacity:.8}
+.codex-settings :focus-visible{outline:2px solid currentColor;outline-offset:2px}

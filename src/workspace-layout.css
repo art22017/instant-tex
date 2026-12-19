@@ -1,0 +1,2 @@
+#workspace.writing-only > :is(.preview-panel,#divider) {display:none;}
+#workspace.writing-only > .source-panel {width:100%;}

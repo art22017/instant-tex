@@ -1,0 +1,115 @@
+/* One work surface. Color is for things the user can act on or needs to read. */
+:root[data-theme="light"] {--typeset-number:#85451f;--typeset-math-fence:#684b70;--typeset-math-symbol:#246553;--typeset-math-style:#605174;}
+:root[data-theme="dark"] {--typeset-number:#e6b88c;--typeset-math-fence:#d4aecc;--typeset-math-symbol:#9bd6c3;--typeset-math-style:#cbb9e1;}
+#workspace {
+  --source-width:42%;
+  --it-source-rest:18px;
+  --typeset-brace:color-mix(in srgb,var(--ink) 60%,var(--muted));
+  --typeset-environment:color-mix(in srgb,var(--accent) 56%,var(--ink));
+  --typeset-heading:color-mix(in srgb,var(--accent) 80%,var(--ink));
+  --typeset-math-operation:color-mix(in srgb,var(--typeset-math-fence,var(--muted)) 76%,var(--ink));
+  --typeset-math-word:color-mix(in srgb,var(--typeset-math-symbol,var(--accent)) 76%,var(--ink));
+}
+/* Custom ink and accent have already been checked on this exact desk.
+   Blending opposite readable colors on a mid-tone desk may fail contrast. */
+:root[data-appearance=custom] #workspace {
+  --typeset-heading:var(--accent);--typeset-environment:var(--accent);
+  --typeset-brace:var(--muted);--typeset-math-symbol:var(--accent);
+  --typeset-math-word:var(--accent);--typeset-math-style:var(--ink);
+  --typeset-math-operation:var(--typeset-math-fence,var(--ink));
+}
+#workspace .cm-editor .cm-content {padding-block:var(--it-source-rest)!important;}
+#workspace .cm-editor .cm-line {
+  /* Use the actual inline layout: the first row starts at the usual left
+     edge and only its soft continuations are indented. No source characters
+     or extra DOM nodes are involved; the right padding stays available. */
+  --it-soft-indent:min(calc(var(--it-wrap-step,0ch) + var(--it-leading-indent,0ch)),6ch,max(1ch,var(--it-continuation-cap,48px)));
+  padding-inline-start:calc(14px + var(--it-soft-indent))!important;
+  text-indent:calc(0px - var(--it-soft-indent));
+}
+@supports (container-type:inline-size) and (inline-size:1cqi) {
+  #workspace #editor {container-type:inline-size;}
+  /* The same absolute length in padding and text-indent cancels on row 1.
+     A CSS percentage would instead use a different reference for each. */
+  #workspace .cm-editor .cm-line {--it-continuation-cap:12cqi;}
+}
+#workspace .cm-editor .cm-gutters {
+  background-color:var(--code)!important;border:0!important;
+  /* CodeMirror gives a soft-wrapped number cell the full logical-line
+     height, but the number belongs on the first *visual* baseline. Inherit
+     the editor's exact type metrics; shrinking the gutter also shrank its
+     1.65 line box, lifting the numeral farther up at larger text sizes. */
+  color:var(--muted)!important;font-size:inherit;line-height:inherit;font-variant-numeric:tabular-nums;
+}
+#workspace .cm-lineNumbers .cm-gutterElement {
+  min-inline-size:calc(2.5ch + 14px);padding-inline:6px 8px!important;font-weight:450;
+}
+#workspace .cm-lineNumbers .cm-activeLineGutter:not(.cm-pdf-error-line) {color:var(--ink);font-weight:650;}
+#workspace .cm-editor.cm-focused .cm-lineNumbers .cm-activeLineGutter:not(.cm-pdf-error-line) {
+  color:var(--accent);font-weight:700;
+}
+/* A wrapped source line should not look like a row in a table. Only its
+   number gains emphasis; diagnostic and selection highlights stay intact. */
+#workspace .cm-editor :is(.cm-activeLine,.cm-activeLineGutter) {background:transparent!important;}
+#workspace .cm-editor.cm-focused .cm-activeLine {
+  background:color-mix(in srgb,var(--ink) 3%,transparent)!important;
+}
+/* Custom token ink is validated against the exact editor matte, sometimes on
+   opposite sides of its luminance. Keep that matte; caret and number still
+   identify the active row without lowering either token's contrast. */
+:root[data-appearance=custom] #workspace .cm-editor.cm-focused .cm-activeLine {
+  background:transparent!important;
+}
+@media (forced-colors:active) {
+  #workspace .cm-editor.cm-focused .cm-activeLine {outline:1px dotted GrayText;outline-offset:-1px;}
+}
+
+/* Make 13–19 px strokes register at 100% Windows scaling without changing
+   the original bitmap Sigma or any math, PDF or document artwork. */
+header.it-shell button svg.lucide, .it-shell-menu button svg.lucide,
+.project-rail button svg, .project-tool-header button svg,
+#workspace-status button svg, .proof-controls button svg, .pdf-tools button svg {
+  stroke-width:2.2;
+}
+header.it-shell .tab-close:not(:hover):not(:focus-visible) {color:var(--muted);opacity:1;}
+
+/* Native lanes remain real, draggable scrollbars, never decorative progress
+   rails over a paragraph. Only overflow draws a thumb; reserve its width so
+   the document neither rewraps nor jumps when it starts to scroll. */
+#workspace {
+  --it-scroll-track:var(--desk-scroll-track,var(--code));
+  --it-scroll-thumb:var(--desk-scroll-thumb,var(--muted));
+  --it-scroll-hover:var(--desk-scroll-hover,var(--muted));--it-scroll-pressed:var(--desk-scroll-pressed,var(--ink));
+}
+#workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader) {
+  scrollbar-gutter:stable;
+}
+@media (pointer:fine) and (forced-colors:none) {
+  @supports selector(::-webkit-scrollbar) {
+    #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader) {
+      scrollbar-width:auto;scrollbar-color:auto;
+    }
+    #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader)::-webkit-scrollbar {width:10px;height:10px;}
+    #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader)::-webkit-scrollbar-track,
+    #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader)::-webkit-scrollbar-corner {background:var(--it-scroll-track);}
+    #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader)::-webkit-scrollbar-thumb {
+      min-height:30px;border:4px solid transparent;border-radius:8px;
+      background:var(--it-scroll-thumb);background-clip:padding-box;
+    }
+    /* Focus in the editor is not a scrollbar interaction. The 10px native
+       lane stays put; only the ink inside it grows during use. */
+    #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader).it-scrolling::-webkit-scrollbar-thumb,
+    #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader)::-webkit-scrollbar-thumb:hover {
+      background-color:var(--it-scroll-hover);border-width:3px;
+    }
+    #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader)::-webkit-scrollbar-thumb:active {background-color:var(--it-scroll-pressed);border-width:2px;}
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader) {
+      scrollbar-width:auto;scrollbar-color:var(--it-scroll-thumb) var(--it-scroll-track);
+    }
+  }
+}
+@media (forced-colors:active) {
+  #workspace :is(.cm-scroller,#preview-scroll,#workspace-pdf-reader) {scrollbar-width:auto;scrollbar-color:auto;}
+}

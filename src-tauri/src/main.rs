@@ -11,18 +11,27 @@ use std::{
     },
 };
 use tauri::{Emitter, Manager};
-mod ai;
 mod autocomplete;
+mod compile;
+mod compile_core;
+mod pdf_sync;
+mod codex;
+mod compile_session;
+mod close_save;
 mod document;
 mod export;
 mod preferences;
+mod project;
 mod watch;
+mod workspace_load;
 struct State {
     tabs: Mutex<std::collections::HashMap<String, Option<(PathBuf,String,String)>>>,
     root: PathBuf,
     file: Mutex<Option<(PathBuf, String, String)>>,
+    project: Mutex<Option<project::Project>>,
     dirty: AtomicBool,
     closing: AtomicBool,
+    close_save: close_save::Pending,
     ac: Arc<autocomplete::Autocomplete>,
 }
 fn err(e: impl std::fmt::Display) -> String {
@@ -32,6 +41,16 @@ fn revision(v: &Value) -> String {
     format!("{:x}", Sha256::digest(v.to_string()))
 }
 use document::open;
+fn bind_document(state: &State, p: PathBuf) -> Result<Value, String> {
+    let mut d = open(&p)?;
+    let r = revision(&d);
+    let id = uuid::Uuid::new_v4().to_string();
+    d["name"] = json!(p.file_name().ok_or("Missing document name")?.to_string_lossy());
+    d["watch"] = json!({"id":id,"revision":r});
+    *state.file.lock().map_err(err)? = Some((p, id, r));
+    Ok(d)
+}
+
 #[tauri::command]
 async fn dispatch(
     window: tauri::WebviewWindow,
@@ -42,14 +61,32 @@ async fn dispatch(
     if window.label() != "main" {
         return Err("Unknown sender".into());
     }
-    if command.starts_with("ai-") || command.starts_with("work-") {
-        return ai::dispatch(app, &command, value).await;
+    if command.starts_with("codex-") {
+        return codex::dispatch(app, &command, value).await;
+    }
+    if command.starts_with("tex-") {
+        return compile::dispatch(app, &command, value).await;
+    }
+    if command == "export-capabilities" {
+        return Ok(json!({ "instantPreview": cfg!(windows) }));
     }
     if command == "export-draft" {
         return export::dispatch(app, value).await;
     }
     let state = app.state::<State>();
     match command.as_str() {
+        "finish-close-save" => {
+            let id = value["requestId"].as_str().ok_or("Missing close request")?;
+            let may_close = state.close_save.finish(id, value["saved"] == true, state.dirty.load(Ordering::SeqCst))
+                .ok_or("This exit request is no longer active")?;
+            state.closing.store(false, Ordering::SeqCst);
+            // Never clear dirty here. A failed write, external conflict, later
+            // edit or revoked reservation must return to a still-open editor.
+            if may_close && !state.dirty.load(Ordering::SeqCst) {
+                window.close().map_err(err)?; // follows CloseRequested again
+                Ok(json!(true))
+            } else { Ok(json!(false)) }
+        }
         "window-theme" => {
             #[cfg(windows)]
             {
@@ -60,7 +97,7 @@ async fn dispatch(
             }
             Ok(Value::Null)
         }
-        "workspace-load" => { Ok(fs::read(state.root.join("workspace.json")).ok().and_then(|b|serde_json::from_slice::<Value>(&b).ok()).map(|mut v|{v.as_object_mut().map(|o|o.remove("nativeConnections"));v}).unwrap_or(Value::Null)) },
+        "workspace-load" => Ok(workspace_load::load(&state.root)),
         "workspace-save" => { static WRITES: std::sync::Mutex<()> = std::sync::Mutex::new(()); let _guard=WRITES.lock().map_err(err)?; if !value["tabs"].is_array() || value["tabs"].as_array().unwrap().len()>100 {return Err("Invalid workspace".into());} let mut value=value; let mut connections=state.tabs.lock().unwrap().clone(); if let Some(id)=value["active"].as_str(){connections.insert(id.to_owned(),state.file.lock().unwrap().clone());} value["nativeConnections"]=serde_json::to_value(connections).map_err(err)?; let data=serde_json::to_vec(&value).map_err(err)?;if data.len()>100*1024*1024{return Err("Workspace exceeds 100 MB".into());} let temp=state.root.join("workspace.json.tmp");fs::write(&temp,data).map_err(err)?;fs::rename(temp,state.root.join("workspace.json")).map_err(err)?;Ok(Value::Null) },
         "file-tab" => { let mut tabs=state.tabs.lock().unwrap(); let mut file=state.file.lock().unwrap(); if let Some(from)=value["from"].as_str(){tabs.insert(from.to_owned(),file.clone());} *file=value["to"].as_str().and_then(|id|tabs.remove(id)).flatten(); Ok(Value::Null) },
         "autocomplete-status" => serde_json::to_value(state.ac.status()).map_err(err),
@@ -88,8 +125,16 @@ async fn dispatch(
             .map_err(err)?
         }
         "autocomplete-folder" => {
-            std::process::Command::new("explorer.exe")
-                .arg(state.root.join("autocomplete"))
+            let folder = state.root.join("autocomplete");
+            fs::create_dir_all(&folder).map_err(err)?;
+            #[cfg(target_os = "windows")]
+            let opener = "explorer.exe";
+            #[cfg(target_os = "macos")]
+            let opener = "open";
+            #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+            let opener = "xdg-open";
+            std::process::Command::new(opener)
+                .arg(folder)
                 .spawn()
                 .map_err(err)?;
             Ok(Value::Null)
@@ -104,8 +149,8 @@ async fn dispatch(
         }
         "confirm-replace" => Ok(json!(
             rfd::AsyncMessageDialog::new()
-                .set_title("Заменить черновик?")
-                .set_description("Текущий текст не сохранён.")
+                .set_title("Replace draft?")
+                .set_description("The current draft has unsaved changes.")
                 .set_buttons(rfd::MessageButtons::OkCancel)
                 .show()
                 .await
@@ -119,16 +164,43 @@ async fn dispatch(
             else {
                 return Ok(Value::Null);
             };
-            let p = f.path().to_owned();
-            let mut d = open(&p)?;
-            let r = revision(&d);
-            let id = uuid::Uuid::new_v4().to_string();
-            d["name"] = json!(p.file_name().unwrap().to_string_lossy());
-            d["watch"] = json!({"id":id,"revision":r});
-            *state.file.lock().unwrap() = Some((p, id, r));
-            Ok(d)
+            bind_document(&state, f.path().to_owned())
+        }
+        "project-choose" => {
+            let Some(folder) = rfd::AsyncFileDialog::new().set_parent(&window)
+                .set_title("Open project folder").pick_folder().await else { return Ok(Value::Null); };
+            let project = project::Project::choose(folder.path(), uuid::Uuid::new_v4().to_string())?;
+            let info = json!({ "id":project.id, "name":project.name() });
+            *state.project.lock().map_err(err)? = Some(project);
+            Ok(info)
+        }
+        "project-close" | "project-list" | "project-open" | "project-find-tab" => {
+            let mut selected = state.project.lock().map_err(err)?;
+            let project = selected.as_ref().ok_or("No project folder is open.")?;
+            project.verify(value["id"].as_str().ok_or("Missing project ID.")?)?;
+            let relative = value["path"].as_str().unwrap_or("");
+            if command == "project-close" { *selected = None; return Ok(Value::Null); }
+            if command == "project-list" {
+                let (entries, truncated) = project.list(relative)?;
+                return Ok(json!({ "entries":entries.into_iter().map(|e| json!({"name":e.name,"directory":e.directory,"editable":e.editable})).collect::<Vec<_>>(), "truncated": truncated }));
+            }
+            let path = project.document(relative)?;
+            if command == "project-find-tab" {
+                let same = |(p, _, _): &(PathBuf, String, String)| project::same_document(p, &path);
+                if state.file.lock().map_err(err)?.as_ref().is_some_and(same) { return Ok(json!({"active":true})); }
+                let tabs = state.tabs.lock().map_err(err)?;
+                return Ok(tabs.iter().find(|(_, bound)| bound.as_ref().is_some_and(same)).map_or(Value::Null, |(tab, _)| json!({"tab":tab})));
+            }
+            bind_document(&state, path)
         }
         "save-text" => {
+            let valid_close_request = || -> Result<(), String> {
+                if let Some(id) = value["closeRequestId"].as_str() {
+                    if !state.close_save.contains(id) { return Err("The exit request ended. No file was written.".into()); }
+                }
+                Ok(())
+            };
+            valid_close_request()?;
             let existing = if value["saveAs"]==true {None} else {state.file.lock().unwrap().clone()};
             let p = if let Some((p, ref id, ref r)) = existing {
                 let actual = revision(&open(&p)?);
@@ -142,13 +214,14 @@ async fn dispatch(
                         *r = actual;
                     }
                     return Err(
-                        "Файл изменился извне. Дождись объединения правок и сохрани ещё раз."
+                        "The file changed on disk. Wait for the changes to merge, then save again."
                             .into(),
                     );
                 }
                 p
             } else {
                 let Some(f) = rfd::AsyncFileDialog::new()
+                    .set_parent(&window)
                     .set_file_name(if value["assets"].as_object().is_some_and(|a|!a.is_empty()) {"Draft.itex"} else {"Draft.tex"})
                     .add_filter("Instant TeX", &["itex"])
                     .add_filter("LaTeX / UTF-8", &["tex", "txt"])
@@ -159,8 +232,10 @@ async fn dispatch(
                 };
                 f.path().to_owned()
             };
+            valid_close_request()?; // a native Save As dialog may have stayed open past expiry
             let doc = json!({"text":value["text"],"assets":value["assets"]});
             document::save(&p, doc.clone(), || {
+ valid_close_request()?;
  let current=state.file.lock().unwrap().clone();
  if let Some((ref path,ref id,_))=current {if path==&p && value["saveAs"]!=true {
  let mut actual_doc=open(&p)?;let actual=revision(&actual_doc);
@@ -175,7 +250,8 @@ async fn dispatch(
             let r = revision(&doc);
             let id = uuid::Uuid::new_v4().to_string();
             *state.file.lock().unwrap() = Some((p.clone(), id.clone(), r.clone()));
-            state.dirty.store(false, Ordering::SeqCst);
+            // One successful file save may leave other documents dirty. The editor
+            // publishes the aggregate only after reconciling this response.
             Ok(
                 json!({"name":p.file_name().unwrap().to_string_lossy(),"watch":{"id":id,"revision":r}}),
             )
@@ -183,13 +259,14 @@ async fn dispatch(
         "dictionary-load" | "appearance-load" | "chats-load" | "dictionary-save"
         | "appearance-save" | "chats-save" => preferences::dispatch(&state.root, &command, value),
         "import-resources" => {
-            let Some(files) = rfd::AsyncFileDialog::new()
-                .add_filter(
-                    "Images / BibTeX",
-                    &["png", "jpg", "jpeg", "webp", "gif", "bib"],
-                )
-                .pick_files()
-                .await
+            let picker = rfd::AsyncFileDialog::new().set_parent(&window);
+            let picker = match value.as_str() {
+                Some("image") => picker.set_title("Insert figure").add_filter("Images", &["png", "jpg", "jpeg", "webp", "gif"]),
+                Some("bibliography") => picker.set_title("Insert bibliography").add_filter("BibTeX bibliography", &["bib"]),
+                None if value.is_null() => picker.add_filter("Images / BibTeX", &["png", "jpg", "jpeg", "webp", "gif", "bib"]),
+                _ => return Err("Unknown attachment type".into()),
+            };
+            let Some(files) = picker.pick_files().await
             else {
                 return Ok(json!([]));
             };
@@ -213,6 +290,11 @@ async fn dispatch(
     }
 }
 fn main() {
+    // A noninteractive package check must never initialize an editor profile or start a service.
+    if std::env::args_os().skip(1).collect::<Vec<_>>() == [std::ffi::OsString::from("--version")] {
+        println!("Instant TeX {}{}", env!("CARGO_PKG_VERSION"), option_env!("INSTANT_TEX_BUILD_REV").map(|s| format!(" ({s})")).unwrap_or_default());
+        return;
+    }
     let root = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config"))).join("InstantTeX");
     fs::create_dir_all(&root).unwrap();
     let ac = Arc::new(autocomplete::Autocomplete::new(root.join("autocomplete")));
@@ -221,8 +303,10 @@ fn main() {
             tabs: Mutex::new(fs::read(root.join("workspace.json")).ok().and_then(|b|serde_json::from_slice::<Value>(&b).ok()).and_then(|v|serde_json::from_value(v["nativeConnections"].clone()).ok()).unwrap_or_default()),
             root,
             file: Mutex::new(None),
+            project: Mutex::new(None),
             dirty: AtomicBool::new(false),
             closing: AtomicBool::new(false),
+            close_save: close_save::Pending::default(),
             ac,
         })
         .setup(|app| {
@@ -235,8 +319,9 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![dispatch])
         .on_window_event(|w, e| {
+            if w.label() != "main" { return; }
             if let tauri::WindowEvent::CloseRequested { api, .. } = e {
-                if w.state::<State>().dirty.load(Ordering::SeqCst) {
+                if w.state::<State>().dirty.load(Ordering::SeqCst) || w.state::<State>().closing.load(Ordering::SeqCst) {
                     api.prevent_close();
                     if w.state::<State>().closing.swap(true, Ordering::SeqCst) {
                         return;
@@ -244,26 +329,39 @@ fn main() {
                     let w = w.clone();
                     tauri::async_runtime::spawn(async move {
                         match rfd::AsyncMessageDialog::new()
-                            .set_title("Несохранённый черновик")
-                            .set_description("Сохранить перед закрытием?")
+                            .set_parent(&w)
+                            .set_title("Unsaved changes")
+                            .set_description("Save all edited files before exiting?\nYes saves all changes. No exits without saving. Cancel keeps the editor open.")
                             .set_buttons(rfd::MessageButtons::YesNoCancel)
                             .show()
                             .await
                         {
                             rfd::MessageDialogResult::Yes => {
-                                let _ = w.emit("save-request", ());
+                                let id = uuid::Uuid::new_v4().to_string();
+                                let state = w.state::<State>();
+                                if state.close_save.reserve(id.clone()) {
+                                    if w.emit("save-request", json!({"requestId":id})).is_ok() {
+                                        // A reloaded/crashed renderer must not permanently trap
+                                        // the OS close button. Expiry never closes or discards.
+                                        tokio::time::sleep(std::time::Duration::from_secs(600)).await;
+                                    }
+                                    if state.close_save.take(&id) { state.closing.store(false, Ordering::SeqCst); }
+                                } else { state.closing.store(false, Ordering::SeqCst); }
                             }
                             rfd::MessageDialogResult::No => {
                                 w.state::<State>().dirty.store(false, Ordering::SeqCst);
+                                w.state::<State>().closing.store(false, Ordering::SeqCst);
                                 let _ = w.close();
                             }
-                            _ => {}
+                            _ => { w.state::<State>().closing.store(false, Ordering::SeqCst); }
                         }
-                        w.state::<State>().closing.store(false, Ordering::SeqCst);
                     });
                 }
             }
         })
-        .run(tauri::generate_context!())
-        .expect("Tauri startup failed");
+        .build(tauri::generate_context!())
+        .expect("Tauri startup failed")
+        .run(|_, event| {
+            if matches!(event, tauri::RunEvent::Exit) { codex::shutdown(); }
+        });
 }

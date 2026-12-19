@@ -1,0 +1,55 @@
+Instant TeX 1.1.0 · App Only
+
+Это редактор без вложенных Tectonic и Codex CLI. Ни один из них не
+загружается автоматически. Редактирование, живой бесстраничный
+предпросмотр, обычное сохранение и Ctrl+Space не требуют этих программ.
+
+Windows: сохрани нужные файлы и закрой предыдущую версию до установки.
+Запусти локальный неподписанный setup x64, затем Instant TeX Preview App
+Only из «Пуска». Нужен WebView2 Evergreen: загрузчик включён, сам
+браузерный Runtime устанавливается отдельно с официальной страницы
+https://developer.microsoft.com/microsoft-edge/webview2/ если его нет.
+App Only использует отдельную папку и ярлыки, но тот же локальный профиль
+черновиков; не запускай обе версии одновременно.
+
+Linux: amd64, glibc >=2.39, GTK3, WebKitGTK 4.1.
+sudo apt install ./Instant-TeX-1.1.0-r7-app-only-linux-amd64.deb
+Для уже установленной 1.1.0 используй apt install --reinstall. Это тот же
+Debian-пакет и не параллельная установка с вариантом, содержащим движки.
+Закрой редактор до смены варианта. Исходники и пользовательские файлы не
+являются частью пакета. Обычно программа открывается из меню или командой
+instant-tex-tauri.
+
+ПОЛНАЯ СБОРКА PDF (не нужна для мгновенного превью)
+Скачай официальный Tectonic 0.17.0 для своей платформы:
+https://github.com/tectonic-typesetting/tectonic/releases/tag/tectonic%400.17.0
+Сверь SHA-256 распакованного x64 файла:
+Windows tectonic.exe   99ffcfdbf1ebf8bdda9e791942e3d06aedb12463fddc33f07de6f5211c8bf08d
+Linux musl tectonic    a98aa59ad5c1df39a6c9e56cbfc5088f2b11d6c179c0130b97998e4bd46a46da
+В Windows положи tectonic.exe в папку tools рядом с InstantTeX.exe именно
+у App Only либо в известный абсолютный каталог PATH. В Linux можно
+поместить исполняемый tectonic в ~/.local/bin. Если меню не унаследовало
+этот PATH, запусти из своего терминала:
+PATH="$HOME/.local/bin:$PATH" instant-tex-tauri
+Tectonic CLI выбирается по пути, а не проверяется приложением по SHA:
+проверь файл вручную до первого запуска. Затем F5 или PDF → PDF из
+исходника… . Свежему кэшу могут понадобиться пакеты; загрузка отдельно
+разрешается на одну попытку. В Linux без движка не обещаем PDF из
+живого превью — редактор и просмотр остаются доступны.
+
+CHATGPT (необязателен)
+Скачай официальный нативный Codex CLI 0.178.0 x64:
+https://github.com/openai/codex/releases/tag/rust-v0.178.0
+Windows: tools/codex.exe рядом с InstantTeX.exe в App Only.
+Linux: ~/.local/bin/codex с правом выполнения. Сверь распакованный файл:
+Windows 6eec5fe53d543a96e588e4c21810824b31154770dea9dac1ad2c1d9c8a177c42
+Linux   fd1a66f8a2b9da897fab5da8918ed8fa34c821e16ab15c1ecf3dc82dce89d3f4
+У App Only нет галочки установки Codex. Нужен именно 0.178.0, а не
+произвольная актуальная версия. Приложение проверяет SHA-256; открой AI → «Войти в
+ChatGPT», выбери доступную модель. Ask и Work не используют Pi, OpenRouter
+и платный API как запасной маршрут. Живой вход и квоты не проверялись.
+
+Windows App Only не удаляет вручную добавленные tools при деинсталляции.
+Хэши установщиков смотри в отчёте именно для своей ревизии. Хэши из
+других вариантов Instant TeX не подходят для проверки App Only.
+Нативные оконные WebView2/WebKitGTK и установка на Windows не проверены.

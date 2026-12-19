@@ -1,0 +1,9 @@
+.it-app-mark {
+  display: block;
+  inline-size: 24px;
+  block-size: 24px;
+  max-inline-size: none;
+  flex: 0 0 24px;
+  object-fit: contain;
+  pointer-events: none;
+}

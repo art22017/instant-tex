@@ -1,0 +1,78 @@
+/* The work surface is deliberately stable. Motion belongs to a surface
+   opening or to small control paint, never to editor reflow or PDF pixels. */
+:root {
+  --it-motion-in:150ms;
+  --it-motion-out:110ms;
+  --it-motion-paint:125ms;
+  --it-motion-ease:cubic-bezier(.2,.8,.2,1);
+  --utility-shadow:0 4px 15px rgb(0 0 0 / .13);
+}
+:root[data-theme=dark] {--utility-shadow:0 5px 16px rgb(0 0 0 / .32);}
+
+@keyframes it-open-surface {
+  from {translate:0 -4px;}
+  to {translate:0 0;}
+}
+@keyframes it-open-dialog {
+  from {translate:0 5px;}
+  to {translate:0 0;}
+}
+@keyframes it-open-diagnostics {
+  from {opacity:.72;}
+  to {opacity:1;}
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-motion=reduced]) :is(#appearance-options,#ai-panel,#project-tool-window):not([hidden]) {
+    animation:it-open-surface var(--it-motion-in) var(--it-motion-ease);
+  }
+  :root:not([data-motion=reduced]) dialog[open] {
+    animation:it-open-dialog var(--it-motion-in) var(--it-motion-ease);
+  }
+  /* A pane's layout and a tooltip's jump target settle immediately. Only
+     their entry paint fades; a changed severity neither moves nor flashes. */
+  :root:not([data-motion=reduced]) #problems-panel:not([hidden]),
+  :root:not([data-motion=reduced]) .instant-issue-control > .instant-issue-tip {
+    animation:it-open-diagnostics var(--it-motion-in) var(--it-motion-ease);
+  }
+  :root:not([data-motion=reduced]) .utility-choice-options button:not(:disabled) {
+    transition:background-color var(--it-motion-paint) var(--it-motion-ease),color var(--it-motion-paint) var(--it-motion-ease);
+  }
+  /* These menus take themselves out of the interaction tree synchronously.
+     Enhanced runtimes can retain the final pixels while closing; older
+     WebViews fall back to a normal animated open and an immediate close. */
+  @supports (transition-behavior:allow-discrete) {
+    :root:not([data-motion=reduced]) :is(.it-shell-menu,#it-output-actions) {
+      translate:0 0;
+      transition-property:translate,display;
+      transition-duration:var(--it-motion-in);
+      transition-timing-function:var(--it-motion-ease);
+      transition-behavior:allow-discrete;
+    }
+    :root:not([data-motion=reduced]) :is(.it-shell-menu,#it-output-actions)[hidden] {
+      translate:0 -4px;pointer-events:none;
+      transition-duration:var(--it-motion-out);
+    }
+    .it-shell-menu[hidden][data-immediate-close] {transition:none!important;}
+    @starting-style {
+      :root:not([data-motion=reduced]) :is(.it-shell-menu,#it-output-actions):not([hidden]) {
+        translate:0 -4px;
+      }
+    }
+  }
+  @supports not (transition-behavior:allow-discrete) {
+    :root:not([data-motion=reduced]) :is(.it-shell-menu,#it-output-actions):not([hidden]) {
+      animation:it-open-surface var(--it-motion-in) var(--it-motion-ease);
+    }
+  }
+}
+:root[data-motion=reduced] {--it-motion-in:0ms;--it-motion-out:0ms;--it-motion-paint:0ms;}
+:root[data-motion=reduced] :is(#appearance-options,#ai-panel,#project-tool-window,dialog,.it-shell-menu,#it-output-actions,#problems-panel,.instant-issue-tip) {
+  animation:none!important;transition:none!important;
+}
+@media (prefers-reduced-motion:reduce) {
+  :root {--it-motion-in:0ms;--it-motion-out:0ms;--it-motion-paint:0ms;}
+  :is(#appearance-options,#ai-panel,#project-tool-window,dialog,.it-shell-menu,#it-output-actions,#problems-panel,.instant-issue-tip) {
+    animation:none!important;transition:none!important;
+  }
+}

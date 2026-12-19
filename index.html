@@ -1,85 +1,227 @@
-<!doctype html><html lang="ru"><head>
+<!doctype html><html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost ws://127.0.0.1:*; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost ws://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'none'">
 <title>Instant TeX</title></head><body>
 <header class="toolbar">
-  <button id="new" data-icon="new" title="Новый документ (Ctrl+N)" aria-label="Новый документ"></button>
-  <button id="open" data-icon="open" title="Открыть (Ctrl+O)" aria-label="Открыть"></button>
-  <button id="save" data-icon="save" title="Сохранить (Ctrl+S)" aria-label="Сохранить"></button>
-  <button id="save-as" data-icon="saveAs" title="????????? ??? ? Ctrl+Shift+S" aria-label="????????? ???"></button>
+  <button id="new" data-icon="new" title="New document (Ctrl+N)" aria-label="New document"></button>
+  <button id="open" data-icon="open" title="Open (Ctrl+O)" aria-label="Open"></button>
+  <button id="save" data-icon="save" title="Save (Ctrl+S)" aria-label="Save"></button>
+  <button id="save-as" data-icon="saveAs" title="Save as (Ctrl+Shift+S)" aria-label="Save as"></button>
   <span class="tool-separator"></span>
-  <div class="export-menu"><button id="export-toggle" data-icon="export" title="Экспорт" aria-label="Экспорт" aria-expanded="false"></button><div id="export-options" hidden>
-    <button id="pdf"><span data-icon="pdf"></span>PDF</button><button id="png"><span data-icon="image"></span>PNG (2×)</button><button id="copy-image"><span data-icon="copy"></span>Копировать картинку</button>
-  </div></div>
-  <button id="insert-resource" data-icon="image" title="Вставить изображение или .bib" aria-label="Вставить изображение или библиографию"></button>
-  <button id="example" data-icon="example" title="Пример решения" aria-label="Пример решения"></button>
-  <button id="help" data-icon="help" title="Справка (F1)" aria-label="Справка"></button>
-  <div class="appearance-menu"><button id="appearance-toggle" data-icon="settings" title="Размер шрифта" aria-label="Размер шрифта" aria-expanded="false"></button>
-    <div id="appearance-options" hidden>
-      <label for="editor-size">Код <span class="font-name">JetBrains Mono</span><input id="editor-size" type="number" min="9" max="40" step="1" value="14" aria-label="Размер шрифта кода"></label>
-      <label for="preview-size">Превью <span class="font-name">CMU Serif</span><input id="preview-size" type="number" min="12" max="40" step="1" value="19" aria-label="Размер шрифта превью"></label>
-      <label class="weight-control" for="editor-weight">Вес кода <output id="editor-weight-label">670</output><input id="editor-weight" type="range" min="400" max="800" step="10" value="670" aria-label="Насыщенность шрифта кода"></label>
-      <label for="theme-preset">Цветовая тема<select id="theme-preset"><option value="light">Светлая</option><option value="dark">Тёмная</option><option value="ocean">Океан</option><option value="lavender">Лаванда</option><option value="amber">Янтарь</option><option value="custom">Своя тема</option></select></label>
-      <div id="custom-palette" hidden>
-        <label>Панели<input type="color" data-palette="surface"></label><label>Фон редактора<input type="color" data-palette="code"></label>
-        <label>Страница<input type="color" data-palette="page"></label><label>Текст<input type="color" data-palette="ink"></label><label>Акцент<input type="color" data-palette="accent"></label>
-      </div>
-      <small>Ctrl + колесо — масштаб панели под курсором</small>
-      <button id="appearance-reset" type="button">Сбросить</button>
-      <button id="work-settings-toggle" type="button">Work…</button>
+  <div class="export-menu"><button id="export-toggle" type="button" title="PDF build options" aria-label="PDF build options" aria-expanded="false"><span>PDF</span><span data-icon="chevron"></span></button><div id="export-options" hidden>
+    <div class="compiled-export-group" role="group" aria-labelledby="compiled-export-heading">
+      <div id="compiled-export-heading" class="instant-export-heading">Compiled PDF</div>
+      <button id="compile-offline" type="button" data-label="Compile offline" aria-keyshortcuts="F5"><span data-icon="typeset"></span>Compile offline<kbd aria-hidden="true">F5</kbd></button>
+      <button id="compile-download" type="button" data-label="Compile with downloads" aria-label="Compile with downloads" aria-haspopup="dialog" aria-controls="compile-dialog"><span data-icon="cloudDownload"></span>Compile with downloads…</button>
+      <button id="export-compiled-pdf" type="button" data-label="Save compiled PDF" hidden><span data-icon="export"></span>Save compiled PDF…</button>
+      <button id="compile-open" class="export-pdf-route" type="button" data-label="PDF build details" aria-label="PDF build details" aria-describedby="export-tex-description" aria-haspopup="dialog" aria-controls="compile-dialog"><span data-icon="pdf"></span><span class="export-route-copy"><span>PDF build details…</span><small id="export-tex-description">Engine and build status</small></span></button>
+      <button id="compiler-settings" type="button" data-label="Compiler settings" aria-haspopup="dialog" aria-controls="compiler-settings-dialog" hidden><span data-icon="settings"></span>Compiler settings…</button>
     </div>
+    <div class="instant-export-group" role="group" aria-labelledby="instant-export-heading" aria-describedby="export-preview-description instant-export-platform">
+      <div id="instant-export-heading" class="instant-export-heading">Instant preview</div>
+      <p id="export-preview-description">Screen layout, no LaTeX build.</p>
+      <p id="instant-export-platform">Preview printing and images require the Windows app.</p>
+      <button id="pdf" class="export-pdf-route" type="button" data-label="Print preview to PDF" aria-label="Print preview to PDF" aria-describedby="export-preview-description" hidden disabled><span data-icon="print"></span>Print preview to PDF…</button>
+      <button id="png" type="button" data-label="Save preview as PNG" hidden disabled><span data-icon="image"></span>Save preview as PNG…</button>
+      <button id="copy-image" type="button" data-label="Copy preview as image" hidden disabled><span data-icon="copy"></span>Copy preview as image</button>
+    </div>
+  </div></div>
+  <button id="insert-resource" data-icon="image" title="Insert image or bibliography" aria-label="Insert image or bibliography"></button>
+  <button id="example" data-icon="example" title="Open example" aria-label="Open example"></button>
+  <button id="help" data-icon="help" title="Help (F1)" aria-label="Help"></button>
+  <div class="appearance-menu">
+    <button id="appearance-toggle" data-icon="settings" title="Appearance" aria-label="Appearance" aria-controls="appearance-options" aria-expanded="false"></button>
+    <section id="appearance-options" aria-labelledby="appearance-heading" hidden>
+      <div class="appearance-heading"><div class="appearance-heading-inner">
+        <h2 id="appearance-heading" tabindex="-1">Appearance</h2>
+        <button id="appearance-close" type="button" data-icon="close" title="Close (Esc)" aria-label="Close appearance settings"></button>
+      </div></div>
+      <div class="appearance-sections" role="tablist" aria-label="Appearance settings"><button id="appearance-tab-display" role="tab" type="button" aria-controls="appearance-page-display" aria-selected="true" tabindex="0">Display</button><button id="appearance-tab-type" role="tab" type="button" aria-controls="appearance-page-type" aria-selected="false" tabindex="-1">Type</button><button id="appearance-tab-window" role="tab" type="button" aria-controls="appearance-page-window" aria-selected="false" tabindex="-1">Window</button></div>
+      <div class="appearance-settings">
+        <section id="appearance-page-display" role="tabpanel" aria-labelledby="appearance-tab-display" class="appearance-view-settings">
+          <h3 id="appearance-section-display" class="appearance-section-heading">Display</h3>
+          <div class="appearance-row appearance-theme-row"><label for="theme-preset">Color scheme</label><select id="theme-preset" title="Workspace colors; exported documents are unchanged">
+            <option value="system">System</option><option value="neutralLight">Light</option><option value="neutralDark">Dark</option>
+            <optgroup label="Accent themes">
+              <option value="amber">Amber light</option><option value="graphite">Amber dark</option>
+              <option value="lavender">Berry light</option><option value="plum">Berry dark</option>
+              <option value="light">Forest light</option><option value="dark">Forest dark</option>
+              <option value="ocean">Ocean light</option><option value="midnight">Ocean dark</option>
+            </optgroup>
+            <option value="custom">Custom</option>
+          </select></div>
+          <div id="custom-palette" hidden>
+            <label class="appearance-row"><span>Panels</span><input type="color" data-palette="surface"></label>
+            <label class="appearance-row"><span>Workspace</span><input type="color" data-palette="code"></label>
+            <label class="appearance-row"><span>Text</span><input type="color" data-palette="ink"></label>
+            <label class="appearance-row"><span>Accent</span><input type="color" data-palette="accent"></label>
+            <small id="appearance-contrast" role="status" hidden>Some colors are adjusted on screen for contrast. Your choices are kept.</small>
+          </div>
+          <div class="appearance-row"><label for="instant-measure">Instant width</label><select id="instant-measure"><option value="reading">Auto</option><option value="print">Print-width guide</option></select></div>
+          <small id="instant-width-note" hidden>Width guide only. See the compiled PDF for actual page breaks.</small>
+        </section>
+        <section id="appearance-page-type" role="tabpanel" aria-labelledby="appearance-tab-type" class="appearance-font-settings" hidden>
+          <h3 id="appearance-section-type" class="appearance-section-heading">Typography</h3>
+          <div class="appearance-row">
+            <label for="editor-font">Source</label>
+            <div class="appearance-font-controls">
+              <select id="editor-font"><option value="jetbrains">JetBrains Mono</option><option value="system">System monospace</option><option value="classic">Courier</option></select>
+              <div class="appearance-size">
+                <button type="button" data-size-step="-1" data-icon="minus" aria-label="Decrease Source font size"></button>
+                <label class="appearance-size-value"><input id="editor-size" type="number" min="9" max="40" step="1" value="14" aria-label="Source font size in pixels"><span aria-hidden="true">px</span></label>
+                <button type="button" data-size-step="1" data-icon="plus" aria-label="Increase Source font size"></button>
+              </div>
+            </div>
+          </div>
+          <div class="appearance-row">
+            <label for="preview-font">Instant</label>
+            <div class="appearance-font-controls">
+              <select id="preview-font" title="Changes on-screen text, not equations or exported PDFs"><option value="cmu">CMU Serif</option><option value="book">Book serif</option><option value="sans">System sans serif</option></select>
+              <div class="appearance-size">
+                <button type="button" data-size-step="-1" data-icon="minus" aria-label="Decrease Instant font size"></button>
+                <label class="appearance-size-value"><input id="preview-size" type="number" min="12" max="40" step="1" value="19" aria-label="Instant font size in pixels"><span aria-hidden="true">px</span></label>
+                <button type="button" data-size-step="1" data-icon="plus" aria-label="Increase Instant font size"></button>
+              </div>
+            </div>
+          </div>
+          <label class="appearance-row" for="editor-weight"><span>Source weight</span><span class="appearance-slider"><input id="editor-weight" type="range" min="400" max="800" step="10" value="400"><output id="editor-weight-label" for="editor-weight">400</output></span></label>
+          <div class="appearance-type-proof" aria-hidden="true" inert>
+            <small id="appearance-proof-origin" class="appearance-proof-heading"></small>
+            <small>Source</small><code id="appearance-proof-source"></code>
+            <small>Instant</small><div id="appearance-proof-render"></div>
+          </div>
+        </section>
+        <section id="appearance-page-window" role="tabpanel" aria-labelledby="appearance-tab-window" class="appearance-window-settings" hidden>
+          <h3 id="appearance-section-window" class="appearance-section-heading">Window</h3>
+          <div class="appearance-row"><label for="appearance-motion">Motion</label><select id="appearance-motion"><option value="system">System setting</option><option value="reduced">Reduce motion</option></select></div>
+          <details id="appearance-material">
+            <summary title="Adjust the frosted title bar">Title bar glass<output id="glass-state" aria-hidden="true"></output><span data-icon="chevron" aria-hidden="true"></span></summary>
+            <label class="appearance-row" for="appearance-frost"><span>Frost</span><span class="appearance-slider"><input id="appearance-frost" type="range" min="0" max="100" step="1" value="52"><output id="appearance-frost-value" for="appearance-frost">52%</output></span></label>
+            <label class="appearance-row" for="appearance-grain"><span>Grain</span><span class="appearance-slider"><input id="appearance-grain" type="range" min="0" max="100" step="1" value="18"><output id="appearance-grain-value" for="appearance-grain">18%</output></span></label>
+          </details>
+          <div class="appearance-row" id="appearance-frame-option" hidden>
+            <label for="it-use-system-frame">System frame</label><input id="it-use-system-frame" type="checkbox" aria-label="Use system window frame" checked>
+          </div>
+        </section>
+      </div>
+      <div class="appearance-footer"><button id="appearance-reset" type="button" title="Reset color scheme, fonts, zoom, and effects; keep your custom palette and window frame" aria-description="Keeps your custom palette and window frame">Restore defaults</button></div>
+    </section>
   </div>
-  <div id="document-tabs" role="tablist" aria-label="Открытые файлы"></div><button id="tab-new" title="Новая вкладка (Ctrl+T)" aria-label="Новая вкладка">+</button>
-  <span id="cursor"></span>
-  <button id="autocomplete-toggle" type="button" hidden aria-label="Настройки Autocomplete" title="Локальное автодополнение">Autocomplete</button>
-  <button id="theme-toggle" data-icon="moon" title="Тёмная тема" aria-label="Переключить тему"></button>
+  <div id="document-tabs"><div id="document-tab-track"><div id="document-tab-list" role="tablist" aria-label="Open files"></div><div id="document-tab-actions" role="group" aria-label="Close tabs"></div></div></div><button id="tab-new" type="button" data-icon="plus" title="New document (Ctrl+T)" aria-label="New document"></button>
+  <button id="autocomplete-toggle" type="button" hidden aria-label="Inline suggestions" title="Local inline suggestions"><span class="autocomplete-symbol" data-icon="localCompletion"></span><span class="autocomplete-label">Autocomplete</span></button>
+  <button id="theme-toggle" data-icon="moon" title="Dark theme" aria-label="Switch theme"></button>
 </header>
-<main id="workspace"><section class="source-panel"><div id="editor"></div><div id="work-review" hidden><span>Edited</span><span id="work-counts"></span><button id="work-accept" data-icon="check" title="Принять правку" aria-label="Принять правку"></button><button id="work-reject" data-icon="close" title="Отклонить правку" aria-label="Отклонить правку"></button></div></section>
-<div id="divider" role="separator" aria-label="Ширина редактора" aria-orientation="vertical" tabindex="0"></div>
+<main><div id="workspace" role="tabpanel"><section id="source-pane" class="source-panel">
+  <div class="source-controls" role="group" aria-label="Source tools">
+    <span class="desk-caption" aria-hidden="true">Source</span>
+    <button id="source-content-jump" type="button" title="Go to the document body in the source" hidden><span class="desk-write-icon" data-icon="write" aria-hidden="true"></span>Go to body</button>
+  </div>
+  <div id="editor"></div><span id="editor-position" hidden></span></section>
+<div id="divider" role="separator" aria-label="Editor width" aria-orientation="vertical" aria-controls="source-pane" aria-valuemin="25" aria-valuemax="75" aria-valuenow="50" aria-valuetext="50%" tabindex="0"></div>
 <section class="preview-panel">
-  <div class="preview-controls"><button id="zoom-out" data-icon="minus" title="Уменьшить" aria-label="Уменьшить"></button><span id="zoom-label">100%</span><button id="zoom-in" data-icon="plus" title="Увеличить" aria-label="Увеличить"></button><button id="focus" data-icon="expand" title="Только превью (Ctrl+Shift+F)" aria-label="Только превью"></button></div>
-  <div id="preview-scroll"><article id="paper"><div id="rendered"></div></article></div>
-  <div class="render-status"><span id="render-status"></span><button id="issues-toggle" hidden></button></div>
-  <div id="issues" hidden></div>
-</section></main>
-<button id="selection-ai" hidden><span data-icon="ai"></span>Ask AI</button>
-<button id="ai-toggle" data-icon="ai" title="AI: вопрос по документу" aria-label="AI: вопрос по документу"></button>
-<aside id="ai-panel" hidden>
-  <div class="ai-heading"><strong>AI</strong><button id="ai-new" data-icon="chat" title="Новый чат" aria-label="Новый чат"></button><button id="ai-history-toggle" data-icon="history" title="История чатов" aria-label="История чатов"></button><button id="ai-settings" data-icon="settings" title="Ключ OpenRouter" aria-label="Настройки AI"></button><div class="ai-modes" role="tablist" aria-label="Режим AI"><button id="ai-ask-mode" role="tab" aria-selected="true">Ask</button><button id="ai-work-mode" role="tab" aria-selected="false" disabled>Work</button></div><button id="ai-close" data-icon="close" title="Закрыть" aria-label="Закрыть AI"></button></div>
-  <div id="ai-key-form" hidden><label for="ai-key">Ключ OpenRouter</label><div><input id="ai-key" type="password" autocomplete="off" placeholder="sk-or-…"><button id="ai-key-save" data-icon="save" title="Сохранить ключ" aria-label="Сохранить ключ"></button></div><button id="ai-work-settings" type="button">Work…</button></div>
+  <div hidden><span id="zoom-label">100%</span><button id="focus" type="button" aria-pressed="false" aria-controls="workspace">Output only</button></div>
+  <div id="preview-scroll" role="region" aria-label="Instant view" tabindex="0"><article id="paper"><div id="rendered"></div><div id="preview-empty" hidden><p class="instant-empty-title">No typeset content yet</p><p>Type in the document body to see it here.</p><button id="preview-edit" type="button">Focus editor</button></div></article></div>
+</section></div></main>
+<noscript><p class="it-script-required">Instant TeX needs JavaScript. Enable it and reload the page to use the editor.</p></noscript>
+<button id="selection-ai" title="Ask about or edit this selection" aria-label="Ask about selection" hidden><span data-icon="ai"></span>Ask about selection</button>
+<button id="ai-toggle" data-icon="aiChat" title="Ask or propose an edit" aria-label="Ask or propose an edit" aria-controls="ai-panel" aria-expanded="false" hidden></button>
+<aside id="ai-panel" aria-label="ChatGPT" hidden>
+  <div class="ai-heading"><strong>ChatGPT</strong><button id="ai-new" data-icon="chat" title="New chat" aria-label="New chat"></button><button id="ai-history-toggle" data-icon="history" title="Chat history" aria-label="Chat history"></button><button id="ai-settings" data-icon="settings" title="ChatGPT connection" aria-label="ChatGPT connection"></button><div class="ai-modes" role="tablist" aria-label="Assistant mode"><button id="ai-ask-mode" role="tab" aria-selected="true">Ask</button><button id="ai-work-mode" role="tab" aria-selected="false" disabled>Work</button></div><button id="ai-close" data-icon="close" title="Close" aria-label="Close assistant"></button></div>
   <div id="ai-selection" hidden></div>
   <div id="ai-history" hidden></div>
   <div id="ai-answer" aria-live="off"></div>
-  <div class="ai-answer-tools"><span id="ai-status">Весь документ будет передан вместе с вопросом.</span><button id="ai-copy" data-icon="copy" title="Скопировать ответ" aria-label="Скопировать ответ" disabled></button></div>
-  <form id="ai-form"><div class="ai-composer"><textarea id="ai-question" rows="2" placeholder="Задайте вопрос…" aria-label="Вопрос AI"></textarea><button id="ai-model" type="button" aria-label="Модель AI" aria-haspopup="listbox" aria-expanded="false" aria-controls="ai-model-menu"></button></div><button id="ai-send" data-icon="send" type="submit" title="Отправить" aria-label="Отправить вопрос"></button><button id="ai-stop" data-icon="stop" type="button" title="Остановить" aria-label="Остановить ответ" hidden></button></form>
+  <div class="ai-answer-tools"><span id="ai-status" role="status"></span><button id="ai-copy" data-icon="copy" title="Copy response" aria-label="Copy response" disabled></button><button id="ai-stop" data-icon="stop" type="button" title="Stop" aria-label="Stop response" hidden></button></div>
+  <form id="ai-form"><div class="ai-composer"><textarea id="ai-question" rows="2" placeholder="Ask a question…" aria-label="Message to ChatGPT"></textarea></div><button id="ai-send" data-icon="send" type="submit" title="Send" aria-label="Send question"></button></form>
 </aside>
-<div id="ai-model-menu" role="listbox" aria-label="Модель AI" hidden></div>
 <div id="toast" role="status" hidden></div>
+<div id="save-announcement" class="utility-visually-hidden" role="status"></div>
 <dialog id="autocomplete-dialog" aria-labelledby="autocomplete-heading">
-  <div class="dialog-heading"><h2 id="autocomplete-heading">Autocomplete</h2><button id="autocomplete-close" data-icon="close" aria-label="Закрыть Autocomplete"></button></div>
-  <p>Локальные подсказки от Qwen2.5-Coder 1.5B Base. Текст остаётся на компьютере.</p>
-  <label for="autocomplete-device">Где запускать<select id="autocomplete-device"><option value="gpu">GPU (Intel Arc)</option><option value="cpu">CPU</option></select></label>
-  <small>Чтобы сменить устройство, сначала останови модель.</small>
-  <label for="autocomplete-length">Максимальная длина подсказки<input id="autocomplete-length" type="number" min="8" max="128" step="1" value="32"></label>
-  <small>От 8 до 128 токенов. Токен — часть слова или символ; 32 обычно хватает для короткого продолжения.</small>
-  <label class="autocomplete-checkbox"><input id="autocomplete-middle" type="checkbox">Подсказки внутри строки</label>
-  <small>Серое продолжение плавно раздвигает текст справа от курсора. Tab вставляет подсказку, Esc убирает её.</small>
-  <div class="autocomplete-actions"><button id="autocomplete-start" type="button">Включить</button><button id="autocomplete-stop" type="button" disabled>Остановить</button></div>
-  <div id="autocomplete-state" role="status">Модель выключена</div><div id="autocomplete-adapter" role="status"></div><div id="autocomplete-load-time"></div><div id="autocomplete-detail"></div>
-  <p><kbd>Tab</kbd> — принять серую подсказку; <kbd>Esc</kbd> — скрыть; <kbd>Alt + \</kbd> — запросить.</p>
-  <small>Файл модели и токенизатор устанавливаются отдельно. Вычисления выполняются внутри приложения.</small>
-  <div id="autocomplete-path"></div><button id="autocomplete-folder" type="button">Открыть папку модели</button>
+  <div class="autocomplete-top">
+    <div class="dialog-heading"><h2 id="autocomplete-heading">Inline suggestions</h2><button id="autocomplete-close" type="button" data-icon="close" aria-label="Close inline suggestions"></button></div>
+    <div id="autocomplete-state" role="status">Checking model files…</div>
+    <div class="autocomplete-actions">
+      <button id="autocomplete-folder" type="button">Open model folder</button>
+      <button id="autocomplete-start" type="button" disabled hidden>Start</button>
+      <button id="autocomplete-stop" type="button" disabled hidden>Stop</button>
+    </div>
+  </div>
+  <div class="autocomplete-body">
+    <p>Optional local AI. LaTeX completion (Ctrl+Space) works without a model.</p>
+    <details class="autocomplete-setup" id="autocomplete-setup" hidden><summary>Show required files</summary><p>Qwen2.5-Coder 1.5B Base runs locally. Your text stays on this computer.</p><p id="autocomplete-required-files"></p></details>
+    <div id="autocomplete-path"></div>
+    <label class="autocomplete-field" for="autocomplete-device">Device<select id="autocomplete-device"><option value="cpu">CPU</option><option value="gpu">GPU (Vulkan)</option></select></label>
+    <small id="autocomplete-device-help" hidden>Stop the model to switch devices.</small>
+    <label class="autocomplete-field" for="autocomplete-length">Maximum suggestion length<input id="autocomplete-length" type="number" min="8" max="128" step="1" value="32" required aria-describedby="autocomplete-length-help"></label>
+    <small id="autocomplete-length-help" role="status" aria-atomic="true">8–128 tokens; 32 by default.</small>
+    <label class="autocomplete-checkbox"><input id="autocomplete-middle" type="checkbox">Suggest before existing text on a line</label>
+    <div id="autocomplete-adapter" role="status"></div><div id="autocomplete-load-time"></div><div id="autocomplete-detail"></div>
+    <p class="autocomplete-shortcuts"><span><kbd>Tab</kbd> Accept</span><span><kbd>Esc</kbd> Dismiss</span><span><kbd>Alt + \</kbd> Request</span></p>
+  </div>
 </dialog>
-<div id="file-sync" hidden><span id="file-sync-message"></span><button id="file-sync-review" type="button">Сравнить</button></div>
-<dialog id="file-conflicts"><div class="dialog-heading"><h2>Изменения файла</h2><button id="file-conflicts-close" data-icon="close" aria-label="Закрыть сравнение"></button></div><p>Независимые правки объединятся автоматически. Выбери вариант только для пересекающихся изменений. Файл на диске изменится после сохранения.</p><div id="file-conflict-items"></div><button id="file-conflicts-apply" type="button">Применить выбор</button></dialog>
-<dialog id="work-settings-dialog"><div class="dialog-heading"><h2 id="work-enabled-state">Work отключён</h2><button id="work-settings-close" data-icon="close" aria-label="Закрыть настройки"></button></div><button id="work-disable" type="button" hidden>Отключить Work</button><form id="work-enable-form"><p>Чтобы включить Work, введи вручную:</p><p class="work-enable-phrase">я понимаю что я бездарь и ничему не научусь</p><input id="work-phrase" type="text" autocomplete="off" spellcheck="false" aria-label="Фраза для включения Work" required><button type="submit">Включить Work</button></form></dialog>
-<dialog id="template-dialog" aria-labelledby="template-heading"><div class="dialog-heading"><h2 id="template-heading">Новый файл</h2><button id="template-close" aria-label="Закрыть">×</button></div><p>Выбери шаблон для новой вкладки</p><div class="template-list"><button data-template="basic"><strong>Базовая задача</strong><span>Условие, решение и ответ. LaTeX</span></button><button data-template="empty"><strong>Пустой файл</strong><span>Чистый лист для твоих идей</span></button></div></dialog>
-<dialog id="help-dialog"><div class="dialog-heading"><h2>Коротко о редакторе</h2><button id="close-help" data-icon="close" aria-label="Закрыть"></button></div>
-<p>Русский текст — как есть. Формулы: <code>\(…\)</code>, <code>\[…\]</code>, <code>$…$</code>, <code>$$…$$</code>. Есть <code>gather</code>, <code>align</code>, матрицы и системы.</p>
-<p><kbd>Ctrl+Space</kbd> — команды. <kbd>Tab</kbd> — принять / следующая скобка. <kbd>Enter</kbd> внутри многострочной формулы добавляет <code>\\</code>; <kbd>Shift+Enter</kbd> — только перенос.</p>
-<p><kbd>Ctrl + колесо</kbd> меняет масштаб только панели под курсором. Шестерёнка сверху задаёт размер шрифта кода и превью. Настройки запоминаются.</p>
-<p>Частота выбора сортирует команды. Команды из документа появляются сразу и после минуты без ошибок попадают в общий словарь.</p>
-<p>Выдели код или текст превью → <b>Ask AI</b>. Кнопка внизу справа открывает чат по всему документу. <b>Ask</b> отвечает на вопросы. <b>Work</b> использует Pi: текст и инструменты идут по порядку в чате, правки сразу видны в редакторе. После завершения прими или отклони общий итоговый дифф. Work по умолчанию отключён; включение — в настройках.</p>
-<p>Изображение или .bib: кнопка с картинкой, Ctrl+V или перетаскивание в код. Таблицы: <code>tabular</code> внутри <code>table</code>; списки: <code>enumerate</code>, <code>itemize</code>. Подписи: <code>\caption</code>, метки и ссылки: <code>\label</code>, <code>\ref</code>, <code>\eqref</code>. Источники: <code>\bibitem</code>, <code>\cite</code>. Окружения формул без * нумеруются автоматически.</p><p>С вложениями сохраняй .itex — всё в одном файле; при сохранении .tex вложения записываются рядом.</p><p>Превью использует KaTeX, не весь TeX. Пакеты из преамбулы не выполняются. PDF — печать превью. Черновик в памяти; <kbd>Ctrl+S</kbd> сохраняет его.</p>
+<div id="file-sync" hidden><span id="file-sync-message"></span><button id="file-sync-review" type="button">Compare</button></div>
+<dialog id="file-conflicts" aria-labelledby="file-conflicts-heading"><div class="dialog-heading"><h2 id="file-conflicts-heading">File changed on disk</h2><button id="file-conflicts-close" data-icon="close" aria-label="Close comparison"></button></div><p>Non-overlapping changes merge automatically. Choose which version to keep for each conflict, then save to update the file on disk.</p><div id="file-conflict-items"></div><button id="file-conflicts-apply" type="button">Apply choices</button></dialog>
+<dialog id="work-review" class="work-review-dialog" aria-labelledby="work-review-heading" aria-describedby="work-review-scope">
+  <div class="dialog-heading"><h2 id="work-review-heading">Review edit</h2><button type="button" id="work-review-close" data-icon="close" aria-label="Close comparison"></button></div>
+  <div class="work-review-main">
+    <p id="work-review-scope" class="work-review-scope"></p><p id="work-review-summary" class="work-review-summary"></p>
+    <div class="work-review-grid">
+      <section><h3>Before</h3><pre id="work-before" tabindex="0" aria-label="Original text"></pre></section>
+      <section><h3>After</h3><pre id="work-after" tabindex="0" aria-label="Proposed text"></pre></section>
+    </div>
+  </div>
+  <div class="work-review-decisions"><button type="button" id="work-reject">Reject</button><button type="button" id="work-accept">Apply to draft</button></div>
+</dialog>
+<dialog id="template-dialog" class="editor-reference-dialog" aria-labelledby="template-heading">
+  <header class="dialog-heading"><h2 id="template-heading">New document</h2><button id="template-close" type="button" data-icon="close" aria-label="Close" title="Close (Esc)"></button></header>
+  <div class="reference-dialog-content template-list">
+    <section aria-labelledby="template-document-heading"><header class="template-group-heading"><h3 id="template-document-heading">Start from scratch</h3></header>
+      <ul data-template-group="document" role="list"></ul>
+    </section>
+    <section aria-labelledby="template-study-heading" aria-describedby="template-study-language"><header class="template-group-heading"><h3 id="template-study-heading">Study templates</h3><span id="template-study-language">In Russian</span></header>
+      <ul data-template-group="study" role="list"></ul>
+    </section>
+  </div>
+</dialog>
+<dialog id="help-dialog" class="editor-reference-dialog" aria-labelledby="help-heading">
+  <header class="dialog-heading"><h2 id="help-heading" tabindex="-1">Editor guide</h2><button id="close-help" type="button" data-icon="close" aria-label="Close" title="Close (Esc)"></button></header>
+  <div class="reference-dialog-content editor-guide" role="region" aria-label="Guide topics" tabindex="0">
+    <nav class="editor-guide-contents" aria-label="In this guide">
+      <a href="#guide-write">Quick start</a><a href="#guide-navigation">Navigate</a><a href="#guide-export">PDF &amp; export</a><a href="#guide-connection">Connection</a>
+    </nav>
+    <section aria-labelledby="guide-write">
+      <h3 id="guide-write" tabindex="-1">Quick start</h3>
+      <p>Instant previews LaTeX as you write, without compiling. Use <code>\(…\)</code> or <code>$…$</code> inline and <code>\[…\]</code> for a display equation.</p>
+      <ul class="guide-file-keys" role="list"><li><kbd>Ctrl+N</kbd> New document</li><li><kbd>Ctrl+O</kbd> Open</li><li><kbd>Ctrl+S</kbd> Save</li></ul>
+      <dl class="guide-keys">
+        <div><dt><kbd>Ctrl+Space</kbd></dt><dd>Complete commands and references. <kbd>Tab</kbd> or <kbd>Enter</kbd> accepts.</dd></div>
+      </dl>
+      <details><summary>Files and editing</summary><p>Save as <code>.itex</code> to bundle attachments, or <code>.tex</code> to keep them alongside the source. Import an image or <code>.bib</code> from the menu, or drag it into the editor. Tabs and drafts recover locally.</p><p><kbd>Tab</kbd> and <kbd>Shift+Tab</kbd> move between snippet fields. In multiline math, <kbd>Enter</kbd> inserts <code>\\</code> and <kbd>Shift+Enter</kbd> inserts a plain line break.</p></details>
+    </section>
+    <section aria-labelledby="guide-navigation">
+      <h3 id="guide-navigation" tabindex="-1">Navigate</h3>
+      <p>Click an equation or double-click a paragraph in Instant to jump to its source. The source caret briefly marks the matching Instant block.</p>
+      <dl class="guide-keys">
+        <div><dt><kbd>F10</kbd> or <kbd>Alt+F</kbd></dt><dd>Open the main menu.</dd></div>
+        <div><dt><kbd>Alt+V</kbd></dt><dd>Open Tool windows in the main menu.</dd></div>
+        <div><dt><kbd>Ctrl+Shift+F</kbd></dt><dd>Temporarily expand the output. <kbd>Esc</kbd> returns.</dd></div>
+        <div><dt><kbd>Ctrl+Shift+[ / ]</kbd></dt><dd>Fold or expand from an opening line, or click its gutter arrow. Folding does not edit the source.</dd></div>
+      </dl>
+      <details><summary>Menus, tabs, and zoom</summary><p>Use arrows to browse a menu, <kbd>Enter</kbd> to choose, or <kbd>Esc</kbd> to return. Open a panel directly with <kbd>Alt+1</kbd> for Project, <kbd>Alt+7</kbd> for Structure, or <kbd>Alt+6</kbd> for Problems. Click a line number marked with a PDF error, or press <kbd>Alt+6</kbd> from that line, to see the details.</p><p>Navigate groups the document-body jump and following the editor in Instant. Editor layout offers Source only, Split view, and Output only. <kbd>Ctrl</kbd>+scroll zooms the pane under the pointer. To tab out of the editor, press <kbd>Esc</kbd> first.</p><p>Scroll over the file tabs to see more. In the tab list, move with arrows or <kbd>Home</kbd>/<kbd>End</kbd>, switch with <kbd>Enter</kbd>, and close with <kbd>Delete</kbd>.</p></details>
+    </section>
+    <section aria-labelledby="guide-export">
+      <h3 id="guide-export" tabindex="-1">PDF &amp; export</h3>
+      <dl class="guide-keys">
+        <div><dt><kbd>F5</kbd></dt><dd>Compile locally. Select <strong>PDF</strong> for the real LaTeX pages; <strong>Instant</strong> stays continuous.</dd></div>
+        <div><dt><kbd>Shift+F5</kbd></dt><dd>Find the source cursor in a matching built PDF. Double-click mapped PDF text to return to the source.</dd></div>
+      </dl>
+      <details><summary>Engine and export settings</summary><p>Choose Tectonic, pdfLaTeX or XeLaTeX in <strong>Compiler settings</strong>. LuaLaTeX is detected but unavailable in this version. <kbd>F5</kbd> uses local packages. Only Tectonic offers <strong>Compile with downloads…</strong>, with your confirmation for one build. <button type="button" class="editor-guide-link" data-guide-action="pdf">Open PDF build details</button> to see the active engine and the last result.</p><p>On Windows, open the main menu and choose <strong>Export Instant preview</strong> to print the preview to PDF, save it as a PNG, or copy it as an image. The Print-width guide can mark source <code>\newpage</code> commands, but only the compiled PDF has real page breaks.</p></details>
+    </section>
+    <section aria-labelledby="guide-connection">
+      <h3 id="guide-connection" tabindex="-1">Connection</h3>
+      <p>App Only requires a separate Codex CLI install. Follow the included <code>INSTALL-APP-ONLY.txt</code> before connecting.</p>
+      <p><button type="button" class="editor-guide-link" data-guide-action="chat">Open ChatGPT</button>, sign in with a device code, and choose a model. Review proposed edits before applying them.</p>
+      <details><summary>What is sent</summary><p>Ask sends the question, selected text or active document, and this session’s chat history. Work sends the edit request and the selected LaTeX or active document. Neither can run the terminal or access other files. Inline suggestions use a separate local model.</p></details>
+    </section>
+  </div>
 </dialog>
 <script type="module" src="/src/app.js"></script></body></html>

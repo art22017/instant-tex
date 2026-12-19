@@ -1,6 +1,6 @@
 [package]
 name = "instant-tex-tauri"
-version = "1.0.1"
+version = "1.1.1"
 edition = "2021"
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -8,6 +8,8 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+flate2 = "1.1"
+retex-synctex = { path = "vendor/retex-synctex", version = "=2.10.10" }
 rfd = "0.15"
 arboard = "3"
 base64 = "0.22"
@@ -16,16 +18,8 @@ sha2 = "0.10"
 candle-core = "0.9.1"
 candle-transformers = "0.9.1"
 tokenizers = { version = "0.21", default-features = false, features = ["onig"] }
-reqwest = { version = "0.12", features = ["json", "stream", "rustls-tls"] }
-futures-util = "0.3"
 tokio = { version = "1", features = ["time", "sync", "process", "io-util"] }
-tokio-util = "0.7"
 uuid = { version = "1", features = ["v4"] }
-similar = "2"
-anyhow = "1"
-async-trait = "0.1"
-pi-agent = { git = "https://github.com/yannelli/pi-rust", rev = "01fd28bbe4e187020dda193d9470ffc3337ea912" }
-pi-ai = { git = "https://github.com/yannelli/pi-rust", rev = "01fd28bbe4e187020dda193d9470ffc3337ea912" }
 image = { version = "0.25", default-features = false, features = ["png"] }
 
 notify = "8"
@@ -38,6 +32,13 @@ custom-protocol = ["tauri/custom-protocol"]
 
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Security_Cryptography", "Win32_System_Memory", "Win32_Foundation", "Win32_Graphics_Dwm"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Storage_FileSystem"] }
 webview2-com = "0.39.1"
 windows = { version = "0.62", features = ["Win32_Foundation"] }
+
+# The upstream guard rejects all GNU targets; LLVM-MinGW UCRT implements the same API.
+[patch."https://github.com/kryptic-sh/infr"]
+infr-plat = { path = "vendor/infr-plat" }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs"] }

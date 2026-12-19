@@ -1,6 +1,7 @@
 import {Prec,StateEffect,StateField} from '@codemirror/state';
 import {Decoration,EditorView,ViewPlugin,WidgetType,keymap} from '@codemirror/view';
 import {completionStatus,closeCompletion} from '@codemirror/autocomplete';
+import {mountUtilityChoice} from './utility-choice.js';
 import './local-autocomplete.css';
 
 const showGhost=StateEffect.define();
@@ -18,11 +19,11 @@ class Ghost extends WidgetType {
     const span=document.createElement('span');
     span.className='cm-local-ghost'+(this.middle?' cm-local-ghost-middle':'');
     span.textContent=this.text;span.setAttribute('aria-hidden','true');span.contentEditable='false';
-    if(this.middle&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    if(this.middle&&document.documentElement.dataset.motion!=='reduced'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       const single=!this.text.includes('\n');
       if(single)span.classList.add('cm-local-ghost-single');
       span.ghostFrame=requestAnimationFrame(()=>{
-        if(!span.isConnected)return;
+        if(!span.isConnected||document.documentElement.dataset.motion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
         const width=span.getBoundingClientRect().width;
         span.ghostAnimation=span.animate(single?[{width:'0px',opacity:0},{width:`${width}px`,opacity:.8}]:[{opacity:0},{opacity:.8}],{duration:160,easing:'ease-out'});
         span.ghostAnimation.finished.then(()=>{if(span.isConnected)view.requestMeasure();}).catch(()=>{});
@@ -44,26 +45,30 @@ export const ghostField=StateField.define({
 });
 
 export function localAutocomplete({api,toast}){
-  if(api?.platform!=='win32')return{extension:[],mount(){}};
-  let view,locked=()=>false,ready=false,sequence=0,timer,lastEpoch,lastPhase,busy=false,middleEnabled=false;
+  if(!['win32','linux'].includes(api?.platform))return{extension:[],mount(){}};
+  let view,deviceChoice,locked=()=>false,ready=false,sequence=0,timer,lastEpoch,lastPhase,busy=false,middleEnabled=false;
   const $=id=>document.getElementById(id);
+  const setDeviceDisabled=disabled=>{
+    $('autocomplete-device').disabled=disabled;
+    deviceChoice?.sync();
+  };
   function cancel(){clearTimeout(timer);sequence++;api.cancelAutocomplete().catch(()=>{});}
   function clear(){cancel();if(view&&!view.destroyed&&view.state.field(ghostField))view.dispatch({effects:showGhost.of(null)});}
   function inMiddle(){const pos=view.state.selection.main.head;return !!view.state.doc.sliceString(pos,view.state.doc.lineAt(pos).to).trim();}
-  function allowed(){return ready&&!busy&&!locked()&&view.hasFocus&&view.state.selection.main.empty&&!view.composing&&(middleEnabled||!inMiddle());}
+  function allowed(){return ready&&!busy&&!locked()&&view.hasFocus&&view.state.selection.main.empty&&!view.compositionStarted&&!view.composing&&(middleEnabled||!inMiddle());}
   async function request(){
     clearTimeout(timer);
     if(!allowed()||completionStatus(view.state))return;
     const id=++sequence,doc=view.state.doc,pos=view.state.selection.main.head;
     const prefix=doc.sliceString(Math.max(0,pos-5000),pos),suffix=doc.sliceString(pos,Math.min(doc.length,pos+1500));
     if(prefix.trim().length<3)return;
-    $('autocomplete-detail').textContent='Готовлю подсказку…';
+    $('autocomplete-detail').textContent='Generating a suggestion…';
     try{
       const result=await api.completeLocally({prefix,suffix});
       if(id!==sequence||view.destroyed||view.state.doc!==doc||view.state.selection.main.head!==pos||!allowed()||completionStatus(view.state))return;
       const suggestion=removeRepeatedClosers(result.text||'',suffix);
       if(suggestion)view.dispatch({effects:showGhost.of({pos,text:suggestion,middle:inMiddle()})});
-      $('autocomplete-detail').textContent=suggestion?`Подсказка за ${result.elapsedMs} мс${result.tokensPerSecond?` (${result.tokensPerSecond.toFixed(0)} ток/с)`:''}`:'Продолжения нет — попробуй дописать строку';
+      $('autocomplete-detail').textContent=suggestion?`Suggestion in ${result.elapsedMs} ms${result.tokensPerSecond?` (${result.tokensPerSecond.toFixed(0)} tokens/s)`:''}`:'No suggestion. Try adding a few characters.';
     }catch(error){if(id===sequence)$('autocomplete-detail').textContent=error.message;}
   }
   function schedule(){cancel();if(allowed())timer=setTimeout(request,350);}
@@ -73,61 +78,161 @@ export function localAutocomplete({api,toast}){
       if(!ghost||!allowed()||completionStatus(editor.state))return false;
       cancel();editor.dispatch({changes:{from:ghost.pos,insert:ghost.text},selection:{anchor:ghost.pos+ghost.text.length},userEvent:'input.complete'});return true;
     }},
-    {key:'Escape',run:editor=>{const visible=!!editor.state.field(ghostField);clear();return visible;}},
+    {key:'Escape',run:editor=>{const visible=!!editor.state.field(ghostField);clear();return visible&&!completionStatus(editor.state);}},
     {key:'Alt-\\',run:()=>{if(!ready)return false;closeCompletion(view);clear();request();return true;}},
   ])),ViewPlugin.fromClass(class{
-    update(update){if(update.docChanged||update.selectionSet)schedule();}
-    destroy(){cancel();}
+    constructor(editor){
+      const restored=editor.state.field(ghostField,false);
+      if(restored)queueMicrotask(()=>{
+        if(!this.disposed&&!editor.destroyed&&editor.state.field(ghostField,false)===restored)editor.dispatch({effects:showGhost.of(null)});
+      });
+    }
+    update(update){
+      if(update.docChanged||update.selectionSet)schedule();
+      // Explicit lexical completion can open without changing the document.
+      // Never paint two competing choices or consume Escape on the hidden one.
+      if(completionStatus(update.state)&&update.state.field(ghostField)){
+        const editor=update.view;
+        queueMicrotask(()=>{if(!editor.destroyed&&completionStatus(editor.state)&&editor.state.field(ghostField))clear();});
+      }
+    }
+    destroy(){this.disposed=true;cancel();}
   }),EditorView.domEventHandlers({blur:()=>{clear();return false;},compositionstart:()=>{clear();return false;},compositionend:()=>{schedule();return false;}})];
+  let lastStatus, lengthEdited=false, lengthHint='',savingConfig=null,startRequested=false,statusRequest=0;
+  const put=(id,text)=>{const node=$(id);if(node.textContent!==text)node.textContent=text;};
+  const assetsPresent=state=>state?.supported!==false&&
+    state?.assetReadiness?.model==='present'&&state.assetReadiness.tokenizer==='present';
+  const runningModel=state=>!!state&&(['starting','stopping','on'].includes(state.phase)||!!state.pid);
+  function missingFiles(state){
+    const assets=state?.assetReadiness,missing=[];
+    if(assets?.model==='missing')missing.push('qwen-base-q4_k_m.gguf');
+    if(assets?.tokenizer==='missing')missing.push('the matching tokenizer.json');
+    return missing;
+  }
+  function paintSetup(state,running){
+    const present=assetsPresent(state),start=$('autocomplete-start'),stop=$('autocomplete-stop');
+    start.hidden=running||!present;
+    start.disabled=!present||!checkLength()||!canStart()||startRequested;
+    start.dataset.uiAction=present&&!running?'primary':'secondary';
+    stop.hidden=!running;
+    stop.disabled=!running||state.phase==='stopping'||busy;
+    stop.dataset.uiAction=running?'primary':'secondary';
+    $('autocomplete-folder').dataset.uiAction=!present&&!running?'primary':'secondary';
+  }
+  function checkLength(){
+    const field=$('autocomplete-length'),hint=$('autocomplete-length-help'),n=field.valueAsNumber;
+    const valid=Number.isInteger(n)&&n>=8&&n<=128;
+    const message=valid?'':'Enter a whole number from 8 to 128.';
+    field.setCustomValidity(message);
+    if(valid)field.removeAttribute('aria-invalid');else field.setAttribute('aria-invalid','true');
+    // Keep a single hint, so errors don't move the buttons or repeat on every poll.
+    if(hint.textContent!==(message||lengthHint))hint.textContent=message||lengthHint;
+    return valid;
+  }
+  function canStart(){
+    return assetsPresent(lastStatus)&&lastStatus.device===$('autocomplete-device').value&&
+      ['off','error'].includes(lastStatus.phase)&&!runningModel(lastStatus)&&(!busy||!!savingConfig);
+  }
   function paint(state){
+    lastStatus=state;
     const enabled=state.phase==='on';
     if(state.epoch!==lastEpoch||state.phase!==lastPhase||middleEnabled!==!!state.inlineMiddle){clear();lastEpoch=state.epoch;lastPhase=state.phase;}
     middleEnabled=!!state.inlineMiddle;
     ready=enabled;
-    const loading=state.phase==='starting'||state.phase==='stopping',running=loading||enabled||!!state.pid;
+    const loading=state.phase==='starting'||state.phase==='stopping',running=runningModel(state);
     $('autocomplete-device').value=state.device;
-    $('autocomplete-device').disabled=running||busy;
-    if(document.activeElement!==$('autocomplete-length'))$('autocomplete-length').value=state.maxTokens;
+    setDeviceDisabled(running||busy);
+    if(!lengthEdited&&document.activeElement!==$('autocomplete-length'))$('autocomplete-length').value=state.maxTokens;
     $('autocomplete-length').disabled=loading||busy;
     $('autocomplete-middle').checked=middleEnabled;
     $('autocomplete-middle').disabled=loading||busy;
-    $('autocomplete-start').disabled=running||busy;
-    $('autocomplete-stop').disabled=!running||state.phase==='stopping'||busy;
-    const labels={off:'Модель выключена',starting:'Включаю модель…',stopping:'Останавливаю модель…',on:`Включено: ${state.deviceName}`,error:'Не удалось запустить модель'};
-    $('autocomplete-state').textContent=state.error||labels[state.phase];
-    $('autocomplete-state').classList.toggle('error',!!state.error);
+    paintSetup(state,running);
+    $('autocomplete-device-help').hidden=!enabled;
+    const labels={off:'Model stopped. Model files found.',starting:'Starting model…',stopping:'Stopping model…',on:`Running on ${state.deviceName}`,error:'Could not start the model'};
+    const missing=state?.supported===false?[]:missingFiles(state);
+    const setup=$('autocomplete-setup');
+    setup.hidden=!missing.length||running;
+    if(setup.hidden)setup.open=false;
+    put('autocomplete-required-files',missing.length?`Add ${missing.join(' and ')} to the model folder.`:'');
+    const status=running||assetsPresent(state)?(state.error||labels[state.phase]||'Model stopped'):
+      state?.supported===false?'Local inline suggestions are unavailable on this desktop.':
+      missing.length?'Local model not installed.':'Could not check the model files. Open the model folder to inspect them.';
+    put('autocomplete-state',status);
+    $('autocomplete-state').classList.toggle('error',!!state.error&&assetsPresent(state));
     $('autocomplete-toggle').classList.toggle('active',enabled);
-    $('autocomplete-toggle').title=labels[state.phase];
+    $('autocomplete-toggle').title='Inline suggestions · '+(running?labels[state.phase]||'Settings':'Settings');
     const adapter=state.adapterName;
     const activeDevice=state.executionDevice;
-    $('autocomplete-adapter').textContent=enabled&&activeDevice==='gpu'&&adapter
-      ? `GPU: ${adapter}${state.backend?` (${state.backend})`:''}${state.fallbackUsed?' (переход на CPU)':''}`
-      : (enabled&&activeDevice==='cpu'?`CPU (${state.backend||'Candle'})`:state.device==='gpu'?'GPU будет определён при запуске модели':'');
-    $('autocomplete-path').textContent=state.root;
-    $('autocomplete-load-time').textContent=enabled&&state.loadMs!=null?`Запуск занял ${(state.loadMs/1000).toFixed(2)} с`:'';
+    put('autocomplete-adapter',enabled&&activeDevice==='gpu'&&adapter
+      ? `GPU: ${adapter}${state.backend?` (${state.backend})`:''}${state.fallbackUsed?' (CPU fallback)':''}`
+      : (enabled&&activeDevice==='cpu'?`CPU (${state.backend||'Candle'})`:''));
+    put('autocomplete-path',state.root||'');
+    put('autocomplete-load-time',enabled&&state.loadMs!=null?`Started in ${(state.loadMs/1000).toFixed(2)} s`:'');
   }
-  async function refresh(){if(busy)return;try{paint(await api.autocompleteStatus());}catch(error){ready=false;clear();$('autocomplete-state').textContent=error.message;}}
-  async function act(fn){
-    if(busy)return;busy=true;ready=false;clear();
-    $('autocomplete-device').disabled=true;$('autocomplete-length').disabled=true;$('autocomplete-start').disabled=true;$('autocomplete-stop').disabled=true;
-    try{await fn();}catch(error){toast(error.message);}finally{busy=false;await refresh();}
+  async function refresh(){
+    if(busy)return;
+    const id=++statusRequest;
+    try{
+      const state=await api.autocompleteStatus();
+      if(id===statusRequest&&!busy)paint(state);
+    }catch{
+      if(id!==statusRequest||busy)return;
+      // An earlier working status cannot keep Start armed during an outage.
+      // Keep Stop available if the most recent report said it was running.
+      if(lastStatus)lastStatus={...lastStatus,assetReadiness:undefined};
+      ready=false;clear();
+      paintSetup(lastStatus,runningModel(lastStatus));
+      put('autocomplete-state','Could not check the local model. Open the model folder or try again.');
+      $('autocomplete-state').classList.remove('error');
+    }
+  }
+  async function act(fn,keepStart=false){
+    if(busy)return false;busy=true;ready=false;clear();
+    setDeviceDisabled(true);$('autocomplete-length').disabled=true;$('autocomplete-middle').disabled=true;
+    if(!keepStart)$('autocomplete-start').disabled=true;
+    $('autocomplete-stop').disabled=true;
+    try{await fn();return true;}catch(error){toast(error.message);return false;}finally{busy=false;await refresh();}
   }
   return{extension,mount(editor,options={}){
     view=editor;locked=options.locked||locked;
+    deviceChoice=mountUtilityChoice($('autocomplete-device'));
+    lengthHint=$('autocomplete-length-help').textContent;
     $('autocomplete-toggle').hidden=false;
     $('autocomplete-toggle').onclick=()=>{$('autocomplete-dialog').showModal();refresh();};
     $('autocomplete-close').onclick=()=>$('autocomplete-dialog').close();
-    $('autocomplete-dialog').addEventListener('close',()=>editor.focus());
-    const saveConfig=()=>{const value={device:$('autocomplete-device').value,maxTokens:Number($('autocomplete-length').value),inlineMiddle:$('autocomplete-middle').checked};act(()=>api.configureAutocomplete(value));};
+    $('autocomplete-dialog').addEventListener('close',()=>{
+      deviceChoice.close();
+      lengthEdited=false;if(lastStatus)$('autocomplete-length').value=lastStatus.maxTokens;
+      checkLength();editor.focus();
+    });
+    $('autocomplete-length').oninput=()=>{
+      lengthEdited=true;$('autocomplete-start').disabled=!checkLength()||!canStart()||startRequested;
+    };
+    const saveConfig=()=>{
+      if(busy||!checkLength())return;
+      const value={device:$('autocomplete-device').value,maxTokens:$('autocomplete-length').valueAsNumber,inlineMiddle:$('autocomplete-middle').checked};
+      // Blur can run in the middle of a Start click. Keep its target alive;
+      // Start will wait for these exact settings rather than use the old ones.
+      const saved=act(async()=>{await api.configureAutocomplete(value);lengthEdited=false;},canStart());
+      savingConfig=saved;saved.then(()=>{if(savingConfig===saved)savingConfig=null;});
+    };
     $('autocomplete-device').onchange=saveConfig;
     $('autocomplete-length').onchange=saveConfig;
     $('autocomplete-middle').onchange=saveConfig;
-    $('autocomplete-start').onclick=()=>{
-      // Starting is asynchronous so polling and Stop remain available during GPU/model initialization.
-      ready=false;clear();$('autocomplete-state').textContent='Включаю модель…';
-      $('autocomplete-start').disabled=true;$('autocomplete-device').disabled=true;
-      api.startAutocomplete().catch(error=>toast(error.message)).finally(refresh);
-      setTimeout(refresh,50);
+    $('autocomplete-start').onclick=async()=>{
+      if(startRequested||!checkLength()||!canStart())return;
+      if(lengthEdited&&!savingConfig)saveConfig();
+      const saved=savingConfig;
+      startRequested=true;$('autocomplete-start').disabled=true;
+      try{
+        if(saved&&!await saved)return;
+        if(!canStart()||!$('autocomplete-dialog').open)return;
+        ready=false;clear();$('autocomplete-state').textContent='Starting model…';
+        setDeviceDisabled(true);
+        // Let polling expose progress and Stop while the engine initializes.
+        const starting=api.startAutocomplete();setTimeout(refresh,50);await starting;
+      }catch(error){toast(error.message);}
+      finally{startRequested=false;await refresh();}
     };
     $('autocomplete-stop').onclick=()=>act(()=>api.stopAutocomplete());
     $('autocomplete-folder').onclick=()=>api.openAutocompleteFolder().catch(error=>toast(error.message));

@@ -1,0 +1,39 @@
+#work-review.work-review-dialog {
+  width:min(880px,calc(100vw - 28px)); max-width:none; max-height:calc(100dvh - 42px);
+  padding:18px; color:var(--ink); background:var(--surface);
+}
+/* Scroll the comparison, not the focused decision controls. */
+#work-review[open] {display:flex;flex-direction:column;overflow:hidden;}
+#work-review .dialog-heading {flex:0 0 auto;}
+#work-review .work-review-main {min-block-size:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px;}
+#work-review .work-review-scope {color:var(--muted);font-size:12px;margin:4px 0 0;}
+#work-review .work-review-summary {color:var(--ink);font-size:14px;line-height:1.45;overflow-wrap:anywhere;}
+#work-review .work-review-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;}
+#work-review .work-review-grid h3 {font-size:12px;color:var(--muted);margin:0 0 5px;}
+#work-review .work-review-grid pre {
+  max-height:min(32vh,340px); min-height:65px; overflow:auto; margin:0; padding:10px;
+  border:1px solid var(--border); border-radius:8px; background:var(--code);color:var(--ink);
+  white-space:pre-wrap; overflow-wrap:anywhere;font:12px/1.6 var(--editor-font,monospace);
+  overscroll-behavior:contain;
+}
+#work-review .work-review-grid .work-added {background:color-mix(in srgb,var(--accent) 22%,transparent);}
+#work-review .work-review-grid .work-removed {background:color-mix(in srgb,#b92738 22%,transparent);}
+#work-review .work-review-decisions {display:flex;justify-content:flex-end;flex-wrap:wrap;flex:0 0 auto;gap:8px;margin-top:12px;}
+#work-review .work-review-decisions > button {width:auto;height:auto;min-height:32px;padding:7px 12px;border-radius:6px;font:550 13px/1.35 var(--ui-font,system-ui,sans-serif);}
+#work-review #work-accept {background:var(--accent);color:var(--on-accent);border-color:var(--accent);}
+.work-proposal-card {padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin:7px 0;color:var(--ink);background:var(--surface);}
+.work-proposal-card p {margin:0 0 7px;font-size:12px;color:var(--muted);}
+.work-proposal-card button {width:auto;height:auto;padding:5px 8px;border-radius:5px;font-size:12px;}
+.work-proposal-card button:focus-visible,#work-review pre:focus-visible {outline:2px solid var(--accent);outline-offset:1px;}
+@media (max-width:600px) {
+  #work-review .work-review-grid {grid-template-columns:1fr;gap:8px;}
+  #work-review .work-review-grid pre {max-height:19vh;}
+}
+@media (forced-colors:active) {
+  #work-review .work-review-grid .work-added,#work-review .work-review-grid .work-removed {background:transparent;}
+}
+@media (max-height:390px) {
+  #work-review.work-review-dialog {padding:12px;}
+  #work-review .dialog-heading h2 {margin-bottom:8px;}
+  #work-review .work-review-decisions {margin-top:8px;}
+}
