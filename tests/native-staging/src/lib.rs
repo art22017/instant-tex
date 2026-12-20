@@ -130,8 +130,47 @@ mod tests {
         println!("PASS actual image XObject, resolved BibTeX record, immutable staged Unicode filename, blocked overlapping native job; {} PDF bytes",result.len());
     }
 
+    #[test]
+    fn lua_project_preserves_editor_snapshot_and_skips_unrelated_files() {
+        let source=Temp::new();
+        let build=Temp::new();
+        std::fs::create_dir(source.0.join("fonts")).unwrap();
+        for file in ["main.tex","local.sty","layout.lua","fonts/test.ttf","fonts/private.lua","private.txt"] {
+            std::fs::write(source.0.join(file),b"disk").unwrap();
+        }
+        std::fs::write(build.0.join("main.tex"),b"edited").unwrap();
+        compile_session::stage_lua_project(&source.0,&build.0).unwrap();
+        assert_eq!(std::fs::read(build.0.join("main.tex")).unwrap(),b"edited");
+        for file in ["local.sty","layout.lua","fonts/test.ttf"] {
+            assert!(build.0.join(file).is_file());
+        }
+        assert!(!build.0.join("fonts/private.lua").exists());
+        assert!(!build.0.join("private.txt").exists());
+    }
+
     /// Opt in with an absolute bin directory belonging to an initialized, local TeX
     /// Live/MiKTeX installation. No network/package installer is used for this test.
+    #[test]
+    #[ignore]
+    fn trusted_lua_project() {
+        let dir=Temp::new();
+        let main=std::path::PathBuf::from(env::var_os("INSTANT_TEX_TEST_MAIN").unwrap());
+        let tex=std::fs::read_to_string(&main).unwrap();
+        let tex=if let Ok(topic)=env::var("INSTANT_TEX_TEST_TOPIC"){
+            tex.replace(r"\end{document}",&format!("{topic}\n{}",r"\end{document}"))
+        }else{tex};
+        compile_session::prepare(&dir.0,serde_json::json!({"text":tex,"assets":{}})).unwrap();
+        compile_session::stage_lua_project(main.parent().unwrap(),&dir.0).unwrap();
+        let bin=env::var_os("INSTANT_TEX_TEST_BIN").unwrap();
+        let lookup=compiler_catalog::Search::system(None,None,Some(bin));
+        let p=compile_core::Program::Lua;
+        let found=lookup.resolve(&compiler_catalog::Choice{program:p,path:None}).unwrap();
+        let cancel=std::sync::atomic::AtomicBool::new(false);
+        let result=compile_core::run_selected(&found.engine,p,found.driver,&dir.0,false,&cancel,Duration::from_secs(360)).unwrap();
+        assert!(result.bytes.starts_with(b"%PDF"));
+        println!("Project PDF {} bytes",result.bytes.len());
+    }
+
     #[test]
     #[ignore]
     fn selected_system_engine_produces_a_readable_accepted_pdf() {

@@ -2,7 +2,7 @@
 [CmdletBinding()]param(
  [Parameter(Mandatory=$true)][string]$Installer,
  [Parameter(Mandatory=$true)][string]$PreviousInstaller,
- [string]$ExpectedVersion='1.2.2',
+ [string]$ExpectedVersion='1.2.3',
  [string]$ExpectedRevision=''
 )
 $ErrorActionPreference='Stop'

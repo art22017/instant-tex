@@ -68,8 +68,43 @@ fn filename(s: &str) -> String {
         format!("{clean}.pdf")
     }
 }
+// Derive the folder from the native file binding, never a path sent by the webview.
+fn lua_folder(app: &tauri::AppHandle) -> Result<Option<PathBuf>,String> {
+    let state=app.state::<crate::State>();
+    let file=state.file.lock().map_err(|e|e.to_string())?.as_ref().map(|f|f.0.clone());
+    file.map(|p| {
+        let path=p.canonicalize().map_err(|e|format!("Cannot resolve the saved document: {e}"))?;
+        path.parent().map(Path::to_owned).ok_or_else(||"No document folder".to_string())
+    }).transpose()
+}
+
+fn lua_marker(root:&Path, folder:&Path)->PathBuf {
+    use sha2::{Digest,Sha256};
+    let key=Sha256::digest(folder.as_os_str().as_encoded_bytes());
+    root.join("lua-trust").join(format!("{key:x}"))
+}
+
 pub async fn dispatch(app: tauri::AppHandle, command: &str, v: Value) -> Result<Value, String> {
     match command {
+        "tex-lua-scope" => {
+            let folder=lua_folder(&app)?;
+            let trusted=folder.as_ref().is_some_and(|p|lua_marker(&app.state::<crate::State>().root,p).is_file());
+            Ok(json!({"folder":folder,"trusted":trusted}))
+        }
+        "tex-lua-forget" => {
+            let dir=app.state::<crate::State>().root.join("lua-trust");
+            if dir.is_dir(){
+                for entry in fs::read_dir(dir).map_err(|e|e.to_string())? {
+                    let entry=entry.map_err(|e|e.to_string())?;
+                    let name=entry.file_name();
+                    let name=name.to_string_lossy();
+                    if name.len()==64 && name.bytes().all(|b|b.is_ascii_hexdigit()){
+                        fs::remove_file(entry.path()).map_err(|e|e.to_string())?;
+                    }
+                }
+            }
+            Ok(Value::Null)
+        }
         "tex-info" | "tex-engines" => {
             let root=app.state::<crate::State>().root.clone();let lookup=search(&app);let list=command=="tex-engines";
             tauri::async_runtime::spawn_blocking(move||{
@@ -110,13 +145,24 @@ pub async fn dispatch(app: tauri::AppHandle, command: &str, v: Value) -> Result<
                 .as_str()
                 .and_then(|s| Uuid::parse_str(s).ok());
             let root=app.state::<crate::State>().root.clone();let lookup=search(&app);
+            let folder=if v["luaScope"].is_object(){lua_folder(&app)?}else{None};
             let job = SESSION.begin(target)?;
             tauri::async_runtime::spawn_blocking(move || -> Result<Value, String> {
                 let mut v = v;
                 let choice=lookup.load(&root)?;
                 let selected=lookup.resolve(&choice)?;
-                if selected.program==core::Program::Lua && v["trustLua"]!=true {
-                    return Err("Confirm that you trust this LuaLaTeX document before building.".into());
+                if selected.program==core::Program::Lua {
+                    if !v["luaScope"].is_object() || v["luaScope"]["folder"]!=json!(folder) {
+                        return Err("The document folder changed. Try building again.".into());
+                    }
+                    let marker=folder.as_ref().map(|p|lua_marker(&root,p));
+                    if !marker.as_ref().is_some_and(|m|m.is_file()){
+                        if v["trustLua"]!=true {return Err("Confirm LuaLaTeX access before building.".into());}
+                        if let Some(path)=marker {
+                            fs::create_dir_all(root.join("lua-trust")).map_err(|e|e.to_string())?;
+                            fs::File::create_new(path).map_err(|e|format!("Could not save folder trust: {e}"))?;
+                        }
+                    }
                 }
                 if allow_downloads&&selected.program!=core::Program::Tectonic{return Err("System LaTeX engines use only local packages.".into());}
                 let text = v["text"].take();
@@ -124,6 +170,9 @@ pub async fn dispatch(app: tauri::AppHandle, command: &str, v: Value) -> Result<
                 let assets = v["assets"].take();
                 let temp = Temp::create()?;
                 prepare(&temp.0, json!({"text": text, "assets": assets}))?;
+                if selected.program==core::Program::Lua {
+                    if let Some(folder)=folder {crate::compile_session::stage_lua_project(&folder,&temp.0)?;}
+                }
                 let limit = Duration::from_secs(if allow_downloads || selected.program==core::Program::Lua { 360 } else { 120 });
                 let result=core::run_selected(&selected.engine,selected.program,selected.driver,&temp.0,allow_downloads,&job.cancelled,limit)?;
                 let size = result.bytes.len();

@@ -338,3 +338,51 @@ mod results_tests {
         assert_eq!(cache.bytes, 2);
     }
 }
+
+// Only for a confirmed LuaLaTeX project. Keep the in-memory source and
+// attachments authoritative, and never copy output, caches or linked trees.
+pub fn stage_lua_project(root: &Path, dest: &Path) -> Result<(), String> {
+    use std::fs;
+    let mut bytes = 0u64;
+    let mut count = 0usize;
+    let stage = || -> std::io::Result<()> {
+        for folder in ["", "fonts"] {
+            let source = root.join(folder);
+            if !folder.is_empty() {
+                let meta = match source.symlink_metadata() {
+                    Ok(m) => m,
+                    Err(e) if e.kind()==std::io::ErrorKind::NotFound => continue,
+                    Err(e) => return Err(e),
+                };
+                if !meta.is_dir() || linked(&meta) { continue; }
+            }
+            for entry in fs::read_dir(source)? {
+                let path=entry?.path();
+                let ext=path.extension().and_then(|v|v.to_str()).unwrap_or("").to_ascii_lowercase();
+                let font=matches!(ext.as_str(),"ttf"|"otf"|"ttc"|"pfb"|"tfm");
+                if !font && (!folder.is_empty() || !matches!(ext.as_str(),
+                    "sty"|"cls"|"lua"|"def"|"clo"|"cfg"|"fd"|"tex"|"bib"|"bst"|"ldf")) { continue; }
+                let target=dest.join(folder).join(path.file_name().unwrap());
+                if target.exists() {continue;}
+                let meta=path.symlink_metadata()?;
+                if !meta.is_file() || linked(&meta) {continue;}
+                count+=1;
+                bytes=bytes.saturating_add(meta.len());
+                if count>1024 || bytes>256*1024*1024 {
+                    return Err(std::io::Error::other("Local TeX dependencies exceed 1024 files or 256 MiB"));
+                }
+                fs::create_dir_all(dest.join(folder))?;
+                let mut file=fs::File::open(&path)?;
+                let mut out=fs::File::create_new(target)?;
+                std::io::copy(&mut file,&mut out)?;
+            }
+        }
+        Ok(())
+    };
+    fn linked(m:&fs::Metadata)->bool {
+        #[cfg(windows)] {use std::os::windows::fs::MetadataExt; m.file_attributes()&0x400!=0}
+        #[cfg(not(windows))] {m.is_symlink()}
+    }
+    let mut stage=stage;
+    stage().map_err(|e|format!("Cannot prepare local LuaLaTeX packages: {e}"))
+}

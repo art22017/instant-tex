@@ -14,6 +14,7 @@ try{
     window.__TAURI__={core:{invoke:async(_,{command,value})=>{
       switch(command){
         case 'tex-info':return {kind:'lualatex',available:true};
+        case 'tex-lua-scope':return {folder:'/physics',trusted:!!window.builds?.length};
         case 'tex-build':window.builds=(window.builds||[]).concat(value);throw new Error('fixture');
         case 'workspace-load':return JSON.parse(localStorage.saved||'null');
         case 'workspace-save':localStorage.saved=JSON.stringify(value);return;
@@ -39,13 +40,17 @@ try{
   assert.equal(await page.locator('#workspace').isVisible(),true);
   assert.match(await tabs.first().innerText(),/Existing/);
   await page.keyboard.press('F5');
-  await page.getByRole('button',{name:'Trust and build once'}).waitFor();
+  await page.getByRole('button',{name:'Trust folder and build'}).waitFor();
   await page.keyboard.press('Escape');
+  await page.locator('#decision-heading').waitFor({state:'detached'});
   assert.equal(await page.evaluate(()=>window.builds?.length||0),0);
   await page.keyboard.press('F5');
-  await page.getByRole('button',{name:'Trust and build once'}).click();
+  await page.getByRole('button',{name:'Trust folder and build'}).click();
   await page.waitForFunction(()=>window.builds?.length===1);
   assert.equal(await page.evaluate(()=>window.builds[0].trustLua),true);
+  await page.keyboard.press('F5');
+  await page.waitForFunction(()=>window.builds?.length===2);
+  assert.equal(await page.evaluate(()=>window.builds[1].trustLua),false);
   assert.deepEqual(errors,[]);
   console.log('Empty workspace, restart and open passed');
 }finally{

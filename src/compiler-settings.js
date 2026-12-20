@@ -39,6 +39,16 @@ export function mountCompilerSettings({trigger,preferences,invoke=defaultInvoke}
       '<button class="compiler-settings-retry" data-ui-action="secondary" type="button" hidden>Check again</button>'+
     '</div>';
   const get=selector=>page.querySelector(selector);
+  const forget=doc.createElement('button');
+  forget.type='button';forget.dataset.uiAction='ghost';forget.hidden=true;
+  forget.textContent='Forget trusted LuaLaTeX folders';
+  get('.compiler-settings-scope').after(forget);
+  forget.onclick=async()=>{
+    forget.disabled=true;
+    try{await invoke('tex-lua-forget');message('Folder trust cleared. LuaLaTeX will ask again.',false);}
+    catch(e){message(errorText(e),true);}
+    finally{forget.disabled=false;}
+  };
   const retry=get('.compiler-settings-retry'),browse=get('.compiler-settings-browse'),
     config=get('.compiler-settings-config'),current=get('.compiler-settings-current'),scope=get('.compiler-settings-scope'),
     path=get('#compiler-settings-path'),pathNote=get('#compiler-settings-path-note span'),detectedPath=get('#compiler-settings-path-note code'),
@@ -120,9 +130,10 @@ export function mountCompilerSettings({trigger,preferences,invoke=defaultInvoke}
       !row?.reason||row.source==='manual'?'No executable detected. Browse or enter its full path.':row.reason;
     detectedPath.hidden=blocked||!!result.path||!detection.available||!detection.path;
     detectedPath.textContent=detectedPath.hidden?'':detection.path;
+    forget.hidden=choice!=='lualatex';
     scope.hidden=blocked;
     scope.textContent=choice==='tectonic'?'Package downloads still require confirmation per build.':
-      choice==='lualatex'?'Trusted files only. Lua code can read local files. Each build requires confirmation.':
+      choice==='lualatex'?'Trusted files only. Lua code can read local files. Trust is saved per folder.':
       'For trusted documents only. Uses packages installed on this computer.';
     preferences.refresh();
   }

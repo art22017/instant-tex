@@ -17,6 +17,6 @@ sep=$'\037'; export CARGO_ENCODED_RUSTFLAGS="-Cdebuginfo=0${sep}--remap-path-pre
 npm ci && npm run build
 cargo build --manifest-path src-tauri/Cargo.toml --release --locked --target "$target"
 bindir="$CARGO_TARGET_DIR/$target/release"; test -s "$bindir/instant-tex-tauri.exe" && test -s "$bindir/WebView2Loader.dll"
-out="${INSTANT_TEX_INSTALLER:-$root/release/Instant-TeX-1.2.2-windows-x64-setup.exe}"
+out="${INSTANT_TEX_INSTALLER:-$root/release/Instant-TeX-1.2.3-windows-x64-setup.exe}"
 makensis -V3 "-DROOT=$root" "-DBIN=$bindir" "-DOUTPUT=$out" scripts/packaging/windows-review.nsi
 sha256sum "$out"

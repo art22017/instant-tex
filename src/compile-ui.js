@@ -196,14 +196,33 @@ export function initCompilePane({openCompilerSettings=null,getSnapshot,getTabSna
     catch(e){if(job===current){current.cancelPending=false;states.note(current.pending.snapshot.id,errorText(e));paint();}}
   }
   stop.onclick=cancel;
+  const trustedDrafts=new Set();
+  let checkingTrust=false;
   async function build(s,allowDownloads,{moveFocus=false}={}){
     if(!invoke||job||!available||(allowDownloads&&!packageDownloads)||!s.id||!s.doc.length||!inScope(s))return;
-    const trustLua=engineName===compilerNames.lualatex;
-    if(trustLua){
-      if(dialog.open)dialog.close();
-      const answer=await askDecision({title:'Build with LuaLaTeX?',save:'Trust and build once',
-        body:'Only build documents you trust. Lua code in this document and its packages can access local files. The first font scan may take several minutes.',files:[s.name]});
-      if(answer!=='save'||job||!available||engineName!==compilerNames.lualatex||!inScope(s))return;
+    let luaScope=null,trustLua=false;
+    if(engineName===compilerNames.lualatex){
+      if(checkingTrust)return;
+      checkingTrust=true;
+      try{
+        const scope=await invoke('tex-lua-scope');
+        if(!scope||!inScope(s)||job||!available||engineName!==compilerNames.lualatex)return;
+        luaScope={folder:scope.folder??null};
+        const folder=scope.folder?.replace(/^\\\\\?\\(?=[A-Za-z]:)/,'');
+        if(!scope.trusted && (folder||!trustedDrafts.has(s.id))){
+          if(dialog.open)dialog.close();
+          const answer=await askDecision({
+            title:folder?'Trust this folder for LuaLaTeX?':'Trust this draft for LuaLaTeX?',
+            save:folder?'Trust folder and build':'Trust draft and build',
+            body:(folder?'All documents in this folder will build without asking again. ':'This applies until you close this draft. ')+
+              'Lua code in documents and packages can access local files.',
+            files:[folder||s.name]});
+          if(answer!=='save'||job||!available||engineName!==compilerNames.lualatex||!inScope(s))return;
+          if(!folder)trustedDrafts.add(s.id);
+        }
+        trustLua=!scope.trusted;
+      }catch(e){announceBuild(s.id,'engine','Cannot check folder trust',errorText(e));return;}
+      finally{checkingTrust=false;}
     }
     const id=crypto.randomUUID(),previous=states.ready(s);commandNote.hidden=true;
     const pending=states.start(id,s,allowDownloads?'Building PDF. The first run may take a few minutes…':'Building PDF from the local package cache…');
@@ -226,7 +245,7 @@ export function initCompilePane({openCompilerSettings=null,getSnapshot,getTabSna
     announceBuild(s.id,'building','Building PDF…','Building PDF in the background.');paint();
     if(moveFocus&&dialog.open&&!stop.hidden)stop.focus({preventScroll:true});
     try{
-      const result=await invoke('tex-build',{id,text:s.doc.toString(),assets:s.assets,allowDownloads,...(trustLua?{trustLua:true}:{}),...(previous?{replacesId:previous.id}:{})});
+      const result=await invoke('tex-build',{id,text:s.doc.toString(),assets:s.assets,allowDownloads,...(luaScope?{luaScope,trustLua}:{}),...(previous?{replacesId:previous.id}:{})});
       if(result?.id!==id||typeof result.acceptToken!=='string'||!result.acceptToken)
         throw new Error('The build result does not match the requested document.');
       receipt={id,acceptToken:result.acceptToken};

@@ -1,4 +1,4 @@
-Instant TeX 1.2.2 — App Only
+Instant TeX 1.2.3 — App Only
 
 START WRITING
 
@@ -18,10 +18,10 @@ https://developer.microsoft.com/microsoft-edge/webview2/
 The app folder is %LOCALAPPDATA%\Programs\Instant TeX Preview App Only.
 
 Linux amd64 (glibc >= 2.39, GTK3, WebKitGTK 4.1): from the download folder:
-  sudo apt install ./Instant-TeX-1.2.2-app-only-linux-amd64.deb
+  sudo apt install ./Instant-TeX-1.2.3-app-only-linux-amd64.deb
 APT may fetch missing runtime libraries. Open Instant TeX Tauri from
 the application menu or run instant-tex-tauri in a terminal.
-If the earlier review build already had version 1.2.2, add --reinstall to
+If the earlier review build already had version 1.2.3, add --reinstall to
 the apt install command to replace it with this build.
 
 App Only keeps the earlier App Only install identity and local profile.

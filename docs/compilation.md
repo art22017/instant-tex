@@ -39,7 +39,11 @@ stays missing: replace it explicitly, or choose the detected installation.
   can use a companion program in the same installation. Biber is not launched.
   On MiKTeX the build explicitly disables its package installer and write18.
   A file found during discovery is not proof its distribution has every package.
-- **LuaLaTeX** requires explicit confirmation for each build. Only compile
+- **LuaLaTeX** asks once per saved document directory. Subdirectories require
+  separate confirmation. Forget trusted folders in the PDF compiler settings.
+  Unsaved drafts are trusted for the lifetime of their tab. The private build
+  includes sibling TeX styles, classes, Lua modules, sources and fonts plus
+  font files under `fonts/` (1024 files, 256 MiB maximum). Only compile
   trusted sources and packages. Lua can access local files. For font loading
   the engine uses restricted reads instead of paranoid reads and runs without
   `--safer`. Shell escape and Lua sockets remain disabled. The font cache
