@@ -122,6 +122,7 @@ export function mountCompilerSettings({trigger,preferences,invoke=defaultInvoke}
     detectedPath.textContent=detectedPath.hidden?'':detection.path;
     scope.hidden=blocked;
     scope.textContent=choice==='tectonic'?'Package downloads still require confirmation per build.':
+      choice==='lualatex'?'Trusted files only. Lua code can read local files. Each build requires confirmation.':
       'For trusted documents only. Uses packages installed on this computer.';
     preferences.refresh();
   }

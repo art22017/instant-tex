@@ -22,7 +22,8 @@ export function askDecision({title,body,save,discard,files=[]}){
     const row=document.createElement('li');
     row.textContent=name;list.append(row);
   }
-  dialog.querySelector('[value=discard]').textContent=discard;
+  dialog.querySelector('[value=discard]').hidden=!discard;
+  dialog.querySelector('[value=discard]').textContent=discard||'';
   const primary=dialog.querySelector('[value=save]');
   primary.hidden=!save;primary.textContent=save||'';
   document.body.append(dialog);

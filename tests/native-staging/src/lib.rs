@@ -141,13 +141,6 @@ mod tests {
         let bin=env::var_os("INSTANT_TEX_TEST_BIN").expect("INSTANT_TEX_TEST_BIN");
         let lookup=compiler_catalog::Search::system(None,None,Some(bin));
         let choice=compiler_catalog::Choice{program:p,path:None};
-        if p==compile_core::Program::Lua {
-            let info=lookup.info(&choice);
-            assert_eq!(info["discovered"],true);
-            assert_eq!(info["available"],false);
-            assert!(lookup.resolve(&choice).is_err());
-            return;
-        }
         let found=lookup.resolve(&choice).unwrap();
         assert_eq!(found.engine.source,"path");
         let tex=r"\documentclass{article}
@@ -162,7 +155,7 @@ A plotted point satisfies $y=x^2$.
         let session=compile_session::Session::new();
         let id=Uuid::new_v4();
         let job=session.begin(id).unwrap();
-        let artifact=compile_core::run_selected(&found.engine,p,found.driver,&dir.0,false,&job.cancelled,Duration::from_secs(60))
+        let artifact=compile_core::run_selected(&found.engine,p,found.driver,&dir.0,false,&job.cancelled,Duration::from_secs(if p==compile_core::Program::Lua {360}else{60}))
             .unwrap_or_else(|e|panic!("{}: {e}",p.label()));
         let map=pdf_sync::read_job(&dir.0,tex.lines().count());
         let synced=map.is_some();

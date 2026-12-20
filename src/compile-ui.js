@@ -1,3 +1,4 @@
+import {askDecision} from './decision.js';
 import './compile.css';
 import {mountOutputPane} from './output-pane.js';
 import {mountBuildFeedback} from './build-feedback.js';
@@ -197,6 +198,13 @@ export function initCompilePane({openCompilerSettings=null,getSnapshot,getTabSna
   stop.onclick=cancel;
   async function build(s,allowDownloads,{moveFocus=false}={}){
     if(!invoke||job||!available||(allowDownloads&&!packageDownloads)||!s.id||!s.doc.length||!inScope(s))return;
+    const trustLua=engineName===compilerNames.lualatex;
+    if(trustLua){
+      if(dialog.open)dialog.close();
+      const answer=await askDecision({title:'Build with LuaLaTeX?',save:'Trust and build once',
+        body:'Only build documents you trust. Lua code in this document and its packages can access local files. The first font scan may take several minutes.',files:[s.name]});
+      if(answer!=='save'||job||!available||engineName!==compilerNames.lualatex||!inScope(s))return;
+    }
     const id=crypto.randomUUID(),previous=states.ready(s);commandNote.hidden=true;
     const pending=states.start(id,s,allowDownloads?'Building PDF. The first run may take a few minutes…':'Building PDF from the local package cache…');
     const running={pending,cancelPending:false,accepting:false,engineName,packageDownloads};job=running;
@@ -218,7 +226,7 @@ export function initCompilePane({openCompilerSettings=null,getSnapshot,getTabSna
     announceBuild(s.id,'building','Building PDF…','Building PDF in the background.');paint();
     if(moveFocus&&dialog.open&&!stop.hidden)stop.focus({preventScroll:true});
     try{
-      const result=await invoke('tex-build',{id,text:s.doc.toString(),assets:s.assets,allowDownloads,...(previous?{replacesId:previous.id}:{})});
+      const result=await invoke('tex-build',{id,text:s.doc.toString(),assets:s.assets,allowDownloads,...(trustLua?{trustLua:true}:{}),...(previous?{replacesId:previous.id}:{})});
       if(result?.id!==id||typeof result.acceptToken!=='string'||!result.acceptToken)
         throw new Error('The build result does not match the requested document.');
       receipt={id,acceptToken:result.acceptToken};

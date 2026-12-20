@@ -31,7 +31,6 @@ impl Program {
 }
 #[derive(Debug,Clone,Copy,PartialEq,Eq)]
 pub enum Driver { Tectonic, TexLive, Miktex }
-pub const LUA_ISOLATION_REQUIRED: &str = "LuaLaTeX needs filesystem isolation to read standard classes safely. Use Tectonic, XeLaTeX or pdfLaTeX.";
 pub struct Engine {
     pub path: PathBuf,
     pub source: &'static str,
@@ -389,7 +388,7 @@ fn external_options(p:Program,driver:Driver)->Vec<&'static str>{
     // On Windows XeTeX's PDF pipe relies on a command interpreter. Generate
     // XDV and invoke the converter directly in the same private workspace.
     if cfg!(windows)&&driver==Driver::TexLive&&p==Program::Xe{args.push("-no-pdf");}
-    if p==Program::Lua{args.extend(["--safer","--nosocket"]);}
+    if p==Program::Lua{args.push("--nosocket");}
     args.extend(["-interaction=nonstopmode","-halt-on-error","-synctex=1","main.tex"]);args
 }
 fn external_env(cmd:&mut Command,bin:&Path,home:&Path,driver:Driver){
@@ -497,6 +496,11 @@ fn run_external_command(binary:&Path,args:&[&str],driver:Driver,dir:&Path,cancel
     if start.elapsed()>=limit{return Err(format!("Build timed out after {} s.",limit.as_secs()));}
     let mut cmd=Command::new(binary);
     external_env(&mut cmd,binary.parent().ok_or("Invalid compiler path.")?,&dir.join(".instant-runtime"),driver);
+    // Luaotfload needs absolute package reads and a writable, non-hidden
+    // relative cache. Keep writes private to this explicitly trusted build.
+    if args.contains(&"--nosocket") {
+        cmd.env("openin_any","r").env("TEXMFCACHE","instant-lua-cache");
+    }
     cmd.current_dir(dir).args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(unix)] {use std::os::unix::process::CommandExt;cmd.process_group(0);}
     #[cfg(windows)] {use std::os::windows::process::CommandExt;cmd.creation_flags(0x0800_0000);}
@@ -543,13 +547,12 @@ pub fn run_selected(engine:&Engine,p:Program,driver:Driver,dir:&Path,allow_downl
     if p==Program::Tectonic&&driver==Driver::Tectonic{return run(engine,dir,allow_downloads,cancel,limit);}
     if p==Program::Tectonic||driver==Driver::Tectonic{return Err("The selected engine does not match the compiler driver.".into());}
     if allow_downloads{return Err("System LaTeX engines use only local packages. Install missing packages separately.".into());}
-    // Lua can execute code in the document. Its --safer mode blocks the current
-    // LaTeX kernel's own file metadata check for article.cls under paranoid file
-    // lookup. Never drop those restrictions to make a local binary selectable.
-    if p==Program::Lua{return Err(LUA_ISOLATION_REQUIRED.into());}
     let started=Instant::now();
     if cancel.load(Ordering::Acquire){return Err("Build stopped.".into());}
     fs::create_dir(dir.join(".instant-runtime")).map_err(|e|format!("Could not prepare the compiler's private cache: {e}"))?;
+    if p==Program::Lua {
+        fs::create_dir(dir.join("instant-lua-cache")).map_err(|e|format!("Could not create Lua font cache: {e}"))?;
+    }
     let args=external_options(p,driver);
     #[cfg(windows)]
     if p==Program::Xe&&driver==Driver::TexLive {
@@ -589,7 +592,7 @@ pub fn run_selected(engine:&Engine,p:Program,driver:Driver,dir:&Path,allow_downl
             let tl=external_options(p,Driver::TexLive);
             assert!(tl.contains(&"-no-shell-escape")&&tl.contains(&"-interaction=nonstopmode")&&tl.contains(&"-synctex=1"));
             assert_eq!(tl.last(),Some(&"main.tex"));assert_eq!(mik.last(),Some(&"main.tex"));
-            if p==Program::Lua{assert!(tl.contains(&"--safer")&&tl.contains(&"--nosocket"));}
+            if p==Program::Lua{assert!(!tl.contains(&"--safer")&&tl.contains(&"--nosocket"));}
             let dummy=Engine{path:PathBuf::new(),source:"manual"};
             assert!(run_selected(&dummy,p,Driver::TexLive,Path::new("."),true,&AtomicBool::new(false),Duration::ZERO).err().unwrap().contains("local packages"));
         }

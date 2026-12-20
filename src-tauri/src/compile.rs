@@ -115,13 +115,16 @@ pub async fn dispatch(app: tauri::AppHandle, command: &str, v: Value) -> Result<
                 let mut v = v;
                 let choice=lookup.load(&root)?;
                 let selected=lookup.resolve(&choice)?;
+                if selected.program==core::Program::Lua && v["trustLua"]!=true {
+                    return Err("Confirm that you trust this LuaLaTeX document before building.".into());
+                }
                 if allow_downloads&&selected.program!=core::Program::Tectonic{return Err("System LaTeX engines use only local packages.".into());}
                 let text = v["text"].take();
                 let source_lines = text.as_str().map_or(0, |s| s.lines().count());
                 let assets = v["assets"].take();
                 let temp = Temp::create()?;
                 prepare(&temp.0, json!({"text": text, "assets": assets}))?;
-                let limit = Duration::from_secs(if allow_downloads { 360 } else { 120 });
+                let limit = Duration::from_secs(if allow_downloads || selected.program==core::Program::Lua { 360 } else { 120 });
                 let result=core::run_selected(&selected.engine,selected.program,selected.driver,&temp.0,allow_downloads,&job.cancelled,limit)?;
                 let size = result.bytes.len();
                 let map = crate::pdf_sync::read_job(&temp.0, source_lines);

@@ -67,7 +67,7 @@ mountIcons();
 const preferences=createSettings();
 let workspace=null;try{workspace=await api?.loadWorkspace();}catch{}
 let persistTimer=0,restoringWorkspace=true;
-function persistWorkspace(owner=null){clearTimeout(persistTimer);if(restoringWorkspace||!activeTab||(openingFile&&owner!==filePickerOwner))return;captureTab();const snapshot={version:1,active:activeTab.id,recent:recentTabs,tabs:tabs.map(t=>({id:t.id,name:t.name,dirty:t.dirty,assets:t.assets,text:t.state.doc.toString(),selection:t.state.selection.toJSON(),scroll:t.scroll,sourceViewport:t.sourceViewport,previewScroll:t.previewScroll,previewViewport:t.previewViewport,sync:t.sync}))};return api?.saveWorkspace(snapshot).then(()=>true).catch(()=>{toast('Workspace recovery could not be saved. Press Ctrl+S to save your files.');return false;});}
+function persistWorkspace(owner=null){clearTimeout(persistTimer);if(restoringWorkspace||(openingFile&&owner!==filePickerOwner))return;captureTab();const snapshot={version:1,active:activeTab?.id??null,recent:recentTabs,tabs:tabs.map(t=>({id:t.id,name:t.name,dirty:t.dirty,assets:t.assets,text:t.state.doc.toString(),selection:t.state.selection.toJSON(),scroll:t.scroll,sourceViewport:t.sourceViewport,previewScroll:t.previewScroll,previewViewport:t.previewViewport,sync:t.sync}))};return api?.saveWorkspace(snapshot).then(()=>true).catch(()=>{toast('Workspace recovery could not be saved. Press Ctrl+S to save your files.');return false;});}
 function scheduleWorkspace(){if(!restoringWorkspace){clearTimeout(persistTimer);persistTimer=setTimeout(persistWorkspace,250);}}
 let devDraft=null;
 if(!workspace?.tabs?.length&&import.meta.hot)try{devDraft=JSON.parse(sessionStorage.getItem('instant-dev-draft'));if(devDraft?.assets)resources.load(devDraft.assets);}catch{}
@@ -377,6 +377,7 @@ function sameAssets(snapshot,current){
     snapshot[name].data===current[name].data && snapshot[name].mime===current[name].mime);
 }
 async function save(saveAs=false, owner=null){
+  if(!activeTab)return false;
   if(navLocked(owner)||switchingTab||openingFile){toast('Wait for the current file operation to finish');return false;}
   if(fileSync.blocked){toast('Compare the changes on disk first');return false;}
   if(workReview.pending){toast('Accept or reject the proposed edit first');return false;}
@@ -466,7 +467,11 @@ function captureTab(){
   // A pending render still shows the previous tab's viewport, not this tab's.
   captureVisibleInstant(activeTab);
 }
-function drawTabs(){documentTabs.render(tabs,activeTab);projectNavigator?.update();}
+function drawTabs(){
+  $('workspace').inert=!activeTab;
+  $('workspace').style.visibility=activeTab?'':'hidden';
+  $('editor-position').hidden=!activeTab;
+  documentTabs.render(tabs,activeTab);projectNavigator?.update();}
 async function switchTab(tab,owner=null,focus='editor'){
   if(navLocked(owner)||switchingTab)return false;
   if(tab===activeTab){if(focus==='tab')documentTabs.setEntry(tab,{focus:true});return true;}
@@ -506,6 +511,16 @@ async function addTab(text,name,anchor=0,focus='editor',pickedId=null,templateId
   }
   drawTabs();scheduleWorkspace();return tab;
 }
+function emptyWorkspace(){
+  activeTab=null;tabs.length=0;recentTabs=[];
+  pendingSourceTab=pendingInstantTab=instantRenderedTab=null;
+  sourceCue?.clear();fileSync.restore(null);resources.load({});
+  renderer.invalidateAssets();renderer.previous=[];
+  editor.setState(EditorState.create({doc:'',extensions:editorExtensions}));
+  sourceName='';setDirty(false);document.title='Instant TeX';
+  drawTabs();scheduleRender();aiUI?.documentChanged();
+  $('tab-new').focus({preventScroll:true});
+}
 async function closeTab(tab,{keepActive=false}={}){
   if(navLocked(null)||openingFile||switchingTab)return;
   if(workReview.pending||fileSync.blocked){toast('Finish reviewing the pending changes first');return;}
@@ -522,19 +537,23 @@ async function closeTab(tab,{keepActive=false}={}){
       if(original!==tab&&!await switchTab(original))return;
     }
   }
-  let next=tabs[index+1]||tabs[index-1],starter=null;
+  const next=tabs[index+1]||tabs[index-1];
   if(tab===activeTab){
     // Never remove an active tab if the host refused to switch.
     if(next){if(!await switchTab(next,null,'preserve'))return;}
     else {
-      starter=completeArticle();
-      next=await addTab(starter.text,'Untitled.tex',starter.anchor,'preserve');
-      if(!next)return;
+      switchingTab=true;
+      try{
+        await api?.switchFileTab(null,null);
+        emptyWorkspace();
+      }catch(e){toast(e.message);return;}
+      finally{switchingTab=false;}
+      await persistWorkspace();
+      return;
     }
   }
   tabs.splice(tabs.indexOf(tab),1);recentTabs=recentTabs.filter(id=>id!==tab.id);
-  drawTabs();setDirty(dirty);documentTabs.setEntry(keepActive?activeTab:next||activeTab,{focus:!starter});
-  if(starter)focusSource(starter.anchor,true);
+  drawTabs();setDirty(dirty);documentTabs.setEntry(keepActive?activeTab:next||activeTab,{focus:true});
   scheduleWorkspace();
 }
 $('tab-new').onclick=newDraft;$('template-close').onclick=()=>$('template-dialog').close();
@@ -577,7 +596,7 @@ async function open(target=null){
     // file handle. Autosave and navigation must not bind that handle to the
     // document still on screen, even if the chooser fails or is cancelled.
     if(await persistWorkspace(filePickerOwner)===false)return;
-    const prior=activeTab.id,pickedId=crypto.randomUUID();
+    const prior=activeTab?.id??null,pickedId=crypto.randomUUID();
     await api.switchFileTab(prior,pickedId);
     let file;
     try{file=entry?await api.openProjectFile(entry):await api.openText();}
@@ -968,6 +987,7 @@ if(workspace?.version===1&&workspace.tabs?.length){
  for(const t of workspace.tabs){if(typeof t.text!=='string'||typeof t.id!=='string')continue;const selection=t.selection;tabs.push({...t,assets:t.assets||{},state:EditorState.create({doc:t.text,selection:selection?EditorSelection.fromJSON(selection):undefined,extensions:editorExtensions})});}
  if(tabs.length){recentTabs=workspace.recent||tabs.map(t=>t.id);activeTab=null;await switchTab(tabs.find(t=>t.id===workspace.active)||tabs[0]);}
 }
+if(workspace?.version===1&&Array.isArray(workspace.tabs)&&!workspace.tabs.length&&!devDraft)emptyWorkspace();
 restoringWorkspace=false;
 projectNavigator=mountProjectNavigator({
   workspace:$('workspace'),api,notify:toast,openFile:open,focusSource,revealHeading,
@@ -1021,7 +1041,7 @@ persistWorkspace();
 window.addEventListener('beforeunload',persistWorkspace);
 
 if(import.meta.env.DEV){
- (async()=>{const report={};try{await api.loadAppearance();report.native=true;await api.switchFileTab(activeTab.id,activeTab.id);persistWorkspace();await new Promise(r=>setTimeout(r,400));report.workspace=!!(await api.loadWorkspace())?.tabs?.length;}catch(e){report.native=false;report.error=e.message;}await document.fonts.ready;report.fonts={jetbrains:document.fonts.check('14px "JetBrains Mono Variable"'),cmu:document.fonts.check('19px "CMU Serif"')};fetch('/__dev-report',{method:'POST',body:JSON.stringify(report)}).catch(()=>{});})();
+ (async()=>{const report={};try{await api.loadAppearance();report.native=true;if(activeTab)await api.switchFileTab(activeTab.id,activeTab.id);persistWorkspace();await new Promise(r=>setTimeout(r,400));report.workspace=!!(await api.loadWorkspace())?.tabs?.length;}catch(e){report.native=false;report.error=e.message;}await document.fonts.ready;report.fonts={jetbrains:document.fonts.check('14px "JetBrains Mono Variable"'),cmu:document.fonts.check('19px "CMU Serif"')};fetch('/__dev-report',{method:'POST',body:JSON.stringify(report)}).catch(()=>{});})();
 }
 
 document.addEventListener('keydown',e=>{if(!modalOwnsKeys(e)&&e.ctrlKey&&e.key==='Tab'){e.preventDefault();e.stopImmediatePropagation();const previous=recentTabs.map(id=>tabs.find(t=>t.id===id)).find(t=>t&&t!==activeTab);if(previous)switchTab(previous);}},true);

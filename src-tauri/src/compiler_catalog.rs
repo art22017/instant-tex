@@ -1,7 +1,7 @@
 //! Discovery is a bounded filesystem lookup. Never run a discovered program on startup,
 //! while opening Settings, or while saving a preference. An explicit selection is never
 //! replaced by a different engine merely because its executable stopped being available.
-use crate::compile_core::{Driver, Engine, Program, LUA_ISOLATION_REQUIRED};
+use crate::compile_core::{Driver, Engine, Program};
 use serde_json::{json, Value};
 use std::{
     env, ffi::{OsStr, OsString}, fs, io::{Read, Write},
@@ -137,17 +137,14 @@ impl Search{
         Ok(read_choice(root)?.unwrap_or_else(|| self.initial_choice()))
     }
     pub fn resolve(&self,c:&Choice)->Result<Located,String>{
-        if c.program==Program::Lua{return Err(LUA_ISOLATION_REQUIRED.into());}
         self.detect(c)
     }
     fn row(&self,c:&Choice)->Value{
-        let supported=c.program!=Program::Lua;
         let mut row=match self.detect(c) {
-            Ok(e)=>json!({"kind":c.program.id(),"discovered":true,"available":supported,"source":e.engine.source,"path":e.engine.path,"reason":Value::Null,"allowDownloads":c.program==Program::Tectonic}),
+            Ok(e)=>json!({"kind":c.program.id(),"discovered":true,"available":true,"source":e.engine.source,"path":e.engine.path,"reason":Value::Null,"allowDownloads":c.program==Program::Tectonic}),
             Err(reason)=>json!({"kind":c.program.id(),"discovered":false,"available":false,"source":c.path.as_ref().map(|_|"manual"),"path":c.path,"reason":reason,"allowDownloads":false}),
         };
-        row["supported"]=json!(supported);
-        if !supported{row["reason"]=json!(LUA_ISOLATION_REQUIRED);}
+        row["supported"]=json!(true);
         row
     }
     pub fn info(&self,c:&Choice)->Value{self.row(c)}
